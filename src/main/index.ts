@@ -80,8 +80,14 @@ function initGateway(url: string, token?: string): void {
   });
 
   // 注册 Canvas 命令
-  gateway.registerCommand('canvas.present', async () => {
-    canvas?.present();
+  gateway.registerCommand('canvas.present', async (params) => {
+    if (!canvas) throw new Error('Canvas 未初始化');
+    const url = params.url as string | undefined;
+    if (url) {
+      await canvas.navigate(url);
+    } else {
+      await canvas.present();
+    }
     return { ok: true };
   });
 
@@ -98,16 +104,26 @@ function initGateway(url: string, token?: string): void {
 
   gateway.registerCommand('canvas.eval', async (params) => {
     if (!canvas) throw new Error('Canvas 未初始化');
-    const result = await canvas.evaluate(params.js as string);
+    // 兼容两种参数名: javaScript (OpenClaw工具) 和 js (CLI)
+    const code = (params.javaScript ?? params.js) as string;
+    if (!code) throw new Error('缺少 javaScript 参数');
+    const result = await canvas.evaluate(code);
     return { result };
   });
 
   gateway.registerCommand('canvas.snapshot', async (params) => {
     if (!canvas) throw new Error('Canvas 未初始化');
-    const format = (params.format as string) === 'jpg' ? 'jpg' : 'png';
+    const rawFmt = (params.format as string ?? 'png').toLowerCase();
+    // OpenClaw 工具传 "jpeg"，统一转为内部 "jpg"
+    const format = (rawFmt === 'jpg' || rawFmt === 'jpeg') ? 'jpg' : 'png';
     const maxWidth = params.maxWidth as number | undefined;
     const quality = params.quality as number | undefined;
-    return canvas.snapshot(format, maxWidth, quality);
+    const result = await canvas.snapshot(format, maxWidth, quality);
+    // 返回格式需要和 OpenClaw 对齐: jpeg 而非 jpg
+    return {
+      format: format === 'jpg' ? 'jpeg' : 'png',
+      base64: result.base64,
+    };
   });
 
   // A2UI 命令
@@ -119,7 +135,16 @@ function initGateway(url: string, token?: string): void {
 
   gateway.registerCommand('canvas.a2ui.pushJSONL', async (params) => {
     if (!canvas) throw new Error('Canvas 未初始化');
-    await canvas.a2uiPushJSONL(params.jsonlPath as string);
+    // OpenClaw 工具传 { jsonl: "内容字符串" }
+    const jsonl = params.jsonl as string | undefined;
+    const jsonlPath = params.jsonlPath as string | undefined;
+    if (jsonl) {
+      await canvas.a2uiPush(undefined, jsonl);
+    } else if (jsonlPath) {
+      await canvas.a2uiPushJSONL(jsonlPath);
+    } else {
+      throw new Error('缺少 jsonl 或 jsonlPath 参数');
+    }
     return { ok: true };
   });
 

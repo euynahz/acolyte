@@ -1,7 +1,8 @@
-feat: e2e invoke working - protocol alignment + canvas/A2UI commands
+feat: UI polish - command log panel, status colors, real-time updates
 
-- Fix node.invoke.request event handling (was only handling req frames)
-- Node now replies with node.invoke.result request frame
-- Add canvas.a2ui.push/pushJSONL/reset command handlers
-- Enhance canvas.snapshot with format/quality params
-- Gateway config: gateway.nodes.allowCommands for Windows platform
+- Add CommandLogPanel with live command execution logs
+- Add COMMAND_LOG IPC channel for main->renderer notifications
+- Emit command-executed events from GatewayClient
+- Status colors: green/yellow/red for connected/connecting/disconnected
+- Chinese status labels in StatusPanel
+- Update TASK.md with current progress

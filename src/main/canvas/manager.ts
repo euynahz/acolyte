@@ -18,14 +18,14 @@ export class CanvasManager {
   private gatewayHost = '127.0.0.1';
   private canvasPort = 18793;
 
-  /** 显示 Canvas 窗口 */
-  present(): void {
+  /** 显示 Canvas 窗口（等待窗口就绪） */
+  async present(): Promise<void> {
     if (this.win && !this.win.isDestroyed()) {
       this.win.show();
       this.win.focus();
       return;
     }
-    this.createWindow();
+    await this.createWindow();
   }
 
   /** 隐藏 Canvas 窗口 */
@@ -35,7 +35,7 @@ export class CanvasManager {
 
   /** 导航到指定 URL 或本地路径 */
   async navigate(url: string): Promise<void> {
-    this.present();
+    await this.present();
     if (url.startsWith('http://') || url.startsWith('https://')) {
       await this.win!.loadURL(url);
     } else {
@@ -115,7 +115,7 @@ export class CanvasManager {
 
   // ---- 私有方法 ----
 
-  private createWindow(): void {
+  private async createWindow(): Promise<void> {
     this.win = new BrowserWindow({
       width: 600,
       height: 500,
@@ -132,15 +132,22 @@ export class CanvasManager {
       this.win?.hide();
     });
 
-    // 默认加载 A2UI 页面
-    const a2uiUrl = `http://${this.gatewayHost}:${this.canvasPort}/__openclaw__/a2ui/`;
-    this.win.loadURL(a2uiUrl).catch(() => {
-      // A2UI 不可用时显示空白页
-      this.win?.loadURL('about:blank');
+    // 等待窗口就绪后再显示
+    const readyPromise = new Promise<void>((resolve) => {
+      this.win!.once('ready-to-show', () => {
+        this.win?.show();
+        resolve();
+      });
     });
 
-    this.win.once('ready-to-show', () => {
-      this.win?.show();
-    });
+    // 默认加载 A2UI 页面
+    const a2uiUrl = `http://${this.gatewayHost}:${this.canvasPort}/__openclaw__/a2ui/`;
+    try {
+      await this.win.loadURL(a2uiUrl);
+    } catch {
+      await this.win.loadURL('about:blank');
+    }
+
+    await readyPromise;
   }
 }
