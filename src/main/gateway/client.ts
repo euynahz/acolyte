@@ -232,6 +232,11 @@ export class GatewayClient extends EventEmitter {
       if (parsed.event === 'tick') {
         this.lastTick = Date.now();
       }
+      // 处理 node.invoke.request 事件
+      if (parsed.event === 'node.invoke.request') {
+        this.handleInvokeRequest(parsed.payload);
+        return;
+      }
       this.emit('event', parsed.event, parsed.payload);
       return;
     }
@@ -252,7 +257,7 @@ export class GatewayClient extends EventEmitter {
     }
   }
 
-  /** 处理 Gateway 发来的命令调用 */
+  /** 处理 Gateway 发来的命令调用（req 帧，保留兼容） */
   private async handleIncoming(frame: {
     id: string; method: string; params: Record<string, unknown>;
   }): Promise<void> {
@@ -268,6 +273,63 @@ export class GatewayClient extends EventEmitter {
       const msg = err instanceof Error ? err.message : String(err);
       this.sendRes(frame.id, false, undefined, msg);
     }
+  }
+
+  /**
+   * 处理 node.invoke.request 事件
+   * Gateway 通过事件帧发送命令，Node 用 node.invoke.result 请求帧回复
+   */
+  private async handleInvokeRequest(payload: any): Promise<void> {
+    const { id, command, paramsJSON } = payload ?? {};
+    if (!id || !command) {
+      console.warn('[Gateway] invoke.request 缺少 id 或 command');
+      return;
+    }
+
+    let params: Record<string, unknown> = {};
+    if (paramsJSON) {
+      try { params = JSON.parse(paramsJSON); }
+      catch { params = {}; }
+    }
+
+    console.log(`[Gateway] 收到命令: ${command} (id=${id})`);
+
+    const handler = this.commandHandlers.get(command);
+    if (!handler) {
+      console.warn(`[Gateway] 未注册的命令: ${command}`);
+      this.sendInvokeResult(id, false, undefined, `未知命令: ${command}`);
+      return;
+    }
+
+    try {
+      const result = await handler(params);
+      this.sendInvokeResult(id, true, result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`[Gateway] 命令执行失败: ${command}:`, msg);
+      this.sendInvokeResult(id, false, undefined, msg);
+    }
+  }
+
+  /** 发送 node.invoke.result 请求帧给 Gateway */
+  private sendInvokeResult(
+    invokeId: string, ok: boolean, payload?: any, error?: string,
+  ): void {
+    const resultParams: Record<string, unknown> = {
+      id: invokeId,
+      nodeId: this.identity.deviceId,
+      ok,
+    };
+    if (ok && payload !== undefined) {
+      resultParams.payloadJSON = JSON.stringify(payload);
+    }
+    if (!ok && error) {
+      resultParams.error = { code: 'COMMAND_FAILED', message: error };
+    }
+    // 用 request 方法发送，Gateway 会回复 ack
+    this.request('node.invoke.result', resultParams).catch((err) => {
+      console.error('[Gateway] 发送 invoke.result 失败:', err.message);
+    });
   }
 
   /** 发送响应帧 */

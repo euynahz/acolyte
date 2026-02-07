@@ -102,10 +102,31 @@ function initGateway(url: string, token?: string): void {
     return { result };
   });
 
-  gateway.registerCommand('canvas.snapshot', async () => {
+  gateway.registerCommand('canvas.snapshot', async (params) => {
     if (!canvas) throw new Error('Canvas 未初始化');
-    const base64 = await canvas.snapshot();
-    return { image: base64 };
+    const format = (params.format as string) === 'jpg' ? 'jpg' : 'png';
+    const maxWidth = params.maxWidth as number | undefined;
+    const quality = params.quality as number | undefined;
+    return canvas.snapshot(format, maxWidth, quality);
+  });
+
+  // A2UI 命令
+  gateway.registerCommand('canvas.a2ui.push', async (params) => {
+    if (!canvas) throw new Error('Canvas 未初始化');
+    await canvas.a2uiPush(params.text as string | undefined, params.jsonl as string | undefined);
+    return { ok: true };
+  });
+
+  gateway.registerCommand('canvas.a2ui.pushJSONL', async (params) => {
+    if (!canvas) throw new Error('Canvas 未初始化');
+    await canvas.a2uiPushJSONL(params.jsonlPath as string);
+    return { ok: true };
+  });
+
+  gateway.registerCommand('canvas.a2ui.reset', async () => {
+    if (!canvas) throw new Error('Canvas 未初始化');
+    await canvas.a2uiReset();
+    return { ok: true };
   });
 
   // 状态变化通知 UI 和托盘

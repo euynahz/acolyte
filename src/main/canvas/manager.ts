@@ -62,12 +62,47 @@ export class CanvasManager {
   }
 
   /** 截取 Canvas 快照 */
-  async snapshot(): Promise<string> {
+  async snapshot(format: 'png' | 'jpg' = 'png', maxWidth?: number, quality?: number): Promise<{ format: string; base64: string }> {
     if (!this.win || this.win.isDestroyed()) {
       throw new Error('Canvas 窗口未打开');
     }
     const img = await this.win.webContents.capturePage();
-    return img.toPNG().toString('base64');
+    let buf: Buffer;
+    if (format === 'jpg') {
+      buf = img.toJPEG(Math.round((quality ?? 0.85) * 100));
+    } else {
+      buf = img.toPNG();
+    }
+    // TODO: maxWidth 缩放（需要 sharp 或 nativeImage resize）
+    return { format, base64: buf.toString('base64') };
+  }
+
+  /** A2UI: 推送 JSONL 文本内容 */
+  async a2uiPush(text?: string, jsonl?: string): Promise<void> {
+    this.present();
+    // 通过 JS 注入 A2UI 数据
+    const payload = jsonl ?? text ?? '';
+    const escaped = JSON.stringify(payload);
+    await this.win!.webContents.executeJavaScript(
+      `window.__openclaw_a2ui_push?.(${escaped})`,
+    );
+  }
+
+  /** A2UI: 推送 JSONL 文件内容 */
+  async a2uiPushJSONL(jsonlPath: string): Promise<void> {
+    if (!fs.existsSync(jsonlPath)) {
+      throw new Error(`JSONL 文件不存在: ${jsonlPath}`);
+    }
+    const content = fs.readFileSync(jsonlPath, 'utf-8');
+    await this.a2uiPush(undefined, content);
+  }
+
+  /** A2UI: 重置画布 */
+  async a2uiReset(): Promise<void> {
+    if (!this.win || this.win.isDestroyed()) return;
+    await this.win.webContents.executeJavaScript(
+      `window.__openclaw_a2ui_reset?.()`,
+    );
   }
 
   /** 销毁 Canvas 窗口 */
