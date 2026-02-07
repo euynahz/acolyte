@@ -12,6 +12,7 @@ export const ConnectionPanel: React.FC<ConnectionPanelProps> = ({
   status, gatewayUrl, token, onUrlChange, onTokenChange,
 }) => {
   const isConnected = status === 'connected';
+  const isConnecting = status === 'connecting';
 
   const handleConnect = () => {
     (window as any).acolyte?.gateway?.connect(gatewayUrl, token);
@@ -29,7 +30,7 @@ export const ConnectionPanel: React.FC<ConnectionPanelProps> = ({
         <input
           value={gatewayUrl}
           onChange={e => onUrlChange(e.target.value)}
-          disabled={isConnected}
+          disabled={isConnected || isConnecting}
           placeholder="ws://127.0.0.1:18789"
         />
       </div>
@@ -39,16 +40,19 @@ export const ConnectionPanel: React.FC<ConnectionPanelProps> = ({
           type="password"
           value={token}
           onChange={e => onTokenChange(e.target.value)}
-          disabled={isConnected}
-          placeholder="可选"
+          disabled={isConnected || isConnecting}
+          placeholder="从 openclaw.json 自动读取"
         />
       </div>
-      <button
-        onClick={isConnected ? handleDisconnect : handleConnect}
-        className={isConnected ? 'btn-danger' : 'btn-primary'}
-      >
-        {isConnected ? '断开' : '连接'}
-      </button>
+      <div className="btn-row">
+        <button
+          onClick={isConnected ? handleDisconnect : handleConnect}
+          className={isConnected ? 'btn-danger' : 'btn-primary'}
+          disabled={isConnecting}
+        >
+          {isConnecting ? '连接中...' : isConnected ? '断开连接' : '连接'}
+        </button>
+      </div>
     </section>
   );
 };

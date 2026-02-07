@@ -282,3 +282,15 @@ button:active { transform: scale(0.97); }
   color: var(--text-muted);
   font-size: 11px;
 }
+
+/* ===== 按钮行 ===== */
+.btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

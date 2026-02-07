@@ -1,8 +1,5 @@
-feat: UI polish - refined styles, CSS variables, better layout
+feat: collapsible commands panel + styles
 
-- CSS variables for consistent theming
-- Custom scrollbar, hover effects, transitions
-- Draggable header region
-- Status panel shows command count
-- Monospace fonts for inputs and logs
-- Command log entries colored by success/failure
+- CommandsPanel: shows all 12 registered commands
+- Collapsible toggle with arrow indicator
+- Blue monospace command names + descriptions
