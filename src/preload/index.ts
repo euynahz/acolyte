@@ -1,0 +1,36 @@
+/**
+ * Preload 脚本 - 安全地暴露 IPC 接口给渲染进程
+ */
+import { contextBridge, ipcRenderer } from 'electron';
+import { IPC_CHANNELS } from '../shared/ipc';
+
+contextBridge.exposeInMainWorld('acolyte', {
+  // Gateway 连接
+  gateway: {
+    connect: (url: string, token?: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.GATEWAY_CONNECT, url, token),
+    disconnect: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.GATEWAY_DISCONNECT),
+    getStatus: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.GATEWAY_STATUS),
+    onStatusChanged: (cb: (status: string) => void) => {
+      const handler = (_: any, status: string) => cb(status);
+      ipcRenderer.on(IPC_CHANNELS.GATEWAY_STATUS_CHANGED, handler);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.GATEWAY_STATUS_CHANGED, handler);
+    },
+  },
+
+  // 配置
+  config: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.CONFIG_GET),
+    set: (config: any) => ipcRenderer.invoke(IPC_CHANNELS.CONFIG_SET, config),
+  },
+
+  // Midscene
+  midscene: {
+    action: (instruction: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.MIDSCENE_ACTION, instruction),
+    getStatus: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.MIDSCENE_STATUS),
+  },
+});

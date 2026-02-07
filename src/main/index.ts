@@ -1,0 +1,129 @@
+/**
+ * Acolyte - Electron 主进程入口
+ * OpenClaw Windows Desktop Client
+ */
+import { app, BrowserWindow, ipcMain } from 'electron';
+import path from 'path';
+import { GatewayClient } from './gateway';
+import { MidsceneBridge } from './midscene';
+import { TrayManager } from './tray';
+import { IPC_CHANNELS } from '../shared/ipc';
+
+let mainWindow: BrowserWindow | null = null;
+let gateway: GatewayClient | null = null;
+let midscene: MidsceneBridge | null = null;
+let tray: TrayManager | null = null;
+
+/** 创建主窗口 */
+function createMainWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 480,
+    height: 600,
+    title: 'Acolyte',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  // 开发模式加载 vite dev server，生产模式加载打包文件
+  const isDev = !app.isPackaged;
+  if (isDev) {
+    mainWindow.loadURL('http://localhost:5173');
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
+  }
+
+  mainWindow.on('close', (e) => {
+    // 点关闭时隐藏到托盘，不退出
+    e.preventDefault();
+    mainWindow?.hide();
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show();
+  });
+}
+
+/** 初始化 Gateway 连接 */
+function initGateway(url: string, token?: string): void {
+  gateway = new GatewayClient({
+    url,
+    token,
+    deviceId: `acolyte-${require('os').hostname()}`,
+  });
+
+  // 注册桌面自动化命令
+  gateway.registerCommand('desktop.action', async (params) => {
+    const instruction = params.instruction as string;
+    if (!midscene) throw new Error('Midscene 未初始化');
+    return { result: await midscene.action(instruction) };
+  });
+
+  gateway.registerCommand('desktop.query', async (params) => {
+    const question = params.question as string;
+    if (!midscene) throw new Error('Midscene 未初始化');
+    return { result: await midscene.query(question) };
+  });
+
+  // 状态变化通知 UI 和托盘
+  gateway.on('status-changed', (status: string) => {
+    tray?.setStatus(status as any);
+    mainWindow?.webContents.send(IPC_CHANNELS.GATEWAY_STATUS_CHANGED, status);
+  });
+
+  // 发起连接
+  gateway.connect().catch((err) => {
+    console.error('[Main] Gateway 连接失败:', err.message);
+  });
+}
+
+/** 注册 IPC 处理器 */
+function setupIPC(): void {
+  ipcMain.handle(IPC_CHANNELS.GATEWAY_CONNECT, async (_e, url: string, token?: string) => {
+    initGateway(url, token);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.GATEWAY_DISCONNECT, async () => {
+    gateway?.disconnect();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.GATEWAY_STATUS, async () => {
+    return gateway?.getStatus() ?? 'disconnected';
+  });
+}
+
+/** App 就绪 */
+app.whenReady().then(() => {
+  // 初始化 midscene
+  midscene = new MidsceneBridge();
+
+  // 注册 IPC
+  setupIPC();
+
+  // 创建托盘
+  tray = new TrayManager({
+    onShowWindow: () => mainWindow?.show(),
+    onConnect: () => initGateway('ws://127.0.0.1:18789'),
+    onDisconnect: () => gateway?.disconnect(),
+  });
+  tray.create();
+
+  // 创建主窗口
+  createMainWindow();
+
+  console.log('[Acolyte] 启动完成');
+});
+
+// 所有窗口关闭时不退出（托盘常驻）
+app.on('window-all-closed', () => {
+  // 不退出，托盘常驻
+});
+
+// 真正退出前清理
+app.on('before-quit', () => {
+  gateway?.disconnect();
+  tray?.destroy();
+});
