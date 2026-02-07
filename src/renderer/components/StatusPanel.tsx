@@ -1,4 +1,5 @@
 import React from 'react';
+import { StatusItem } from './StatusItem';
 
 interface StatusPanelProps {
   status: string;
