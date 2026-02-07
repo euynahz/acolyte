@@ -110,3 +110,64 @@ button {
   color: #eee;
   font-weight: 500;
 }
+
+/* 状态指示器颜色 */
+.status-value.connected {
+  color: #4ade80;
+}
+.status-value.connecting {
+  color: #facc15;
+}
+.status-value.disconnected {
+  color: #f87171;
+}
+.status-value.error {
+  color: #f87171;
+}
+
+/* 命令日志面板 */
+.empty-hint {
+  color: #666;
+  font-size: 13px;
+  text-align: center;
+  padding: 16px 0;
+}
+
+.log-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.log-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #222;
+  font-size: 13px;
+}
+
+.log-icon {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.log-cmd {
+  flex: 1;
+  font-family: 'Consolas', monospace;
+  color: #ddd;
+}
+
+.log-time {
+  color: #666;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.log-error {
+  color: #f87171;
+  font-size: 11px;
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+}

@@ -5,6 +5,14 @@ interface StatusPanelProps {
   status: string;
 }
 
+/** 状态标签映射 */
+const statusLabels: Record<string, string> = {
+  disconnected: '未连接',
+  connecting: '连接中...',
+  connected: '已连接',
+  error: '错误',
+};
+
 export const StatusPanel: React.FC<StatusPanelProps> = ({ status }) => {
   return (
     <section className="panel">
@@ -12,15 +20,16 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({ status }) => {
       <div className="status-grid">
         <StatusItem
           label="Gateway"
-          value={status}
-        />
-        <StatusItem
-          label="Midscene"
-          value="未初始化"
+          value={statusLabels[status] ?? status}
+          className={status}
         />
         <StatusItem
           label="Canvas"
-          value="未启用"
+          value="就绪"
+        />
+        <StatusItem
+          label="Midscene"
+          value="待加载"
         />
       </div>
     </section>

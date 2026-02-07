@@ -135,6 +135,11 @@ function initGateway(url: string, token?: string): void {
     mainWindow?.webContents.send(IPC_CHANNELS.GATEWAY_STATUS_CHANGED, status);
   });
 
+  // 命令执行日志通知 UI
+  gateway.on('command-executed', (entry: any) => {
+    mainWindow?.webContents.send(IPC_CHANNELS.COMMAND_LOG, entry);
+  });
+
   // 发起连接
   gateway.start();
 }

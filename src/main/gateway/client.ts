@@ -304,10 +304,12 @@ export class GatewayClient extends EventEmitter {
     try {
       const result = await handler(params);
       this.sendInvokeResult(id, true, result);
+      this.emit('command-executed', { command, id, ok: true, ts: Date.now() });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`[Gateway] 命令执行失败: ${command}:`, msg);
       this.sendInvokeResult(id, false, undefined, msg);
+      this.emit('command-executed', { command, id, ok: false, error: msg, ts: Date.now() });
     }
   }
 

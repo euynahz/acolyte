@@ -2,22 +2,46 @@ import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { ConnectionPanel } from './components/ConnectionPanel';
 import { StatusPanel } from './components/StatusPanel';
-import { MidscenePanel } from './components/MidscenePanel';
+import { CommandLogPanel } from './components/CommandLogPanel';
 import './styles.css';
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
+
+interface CommandLogEntry {
+  command: string;
+  id: string;
+  ok: boolean;
+  error?: string;
+  ts: number;
+}
 
 const App: React.FC = () => {
   const [status, setStatus] = useState<ConnectionStatus>('disconnected');
   const [gatewayUrl, setGatewayUrl] = useState('ws://127.0.0.1:18789');
   const [token, setToken] = useState('');
+  const [logs, setLogs] = useState<CommandLogEntry[]>([]);
 
   useEffect(() => {
+    // 获取初始连接状态
+    (window as any).acolyte?.gateway?.getStatus?.()
+      .then((s: ConnectionStatus) => { if (s) setStatus(s); });
+
     // 监听连接状态变化
-    const cleanup = (window as any).acolyte?.gateway?.onStatusChanged?.(
+    const cleanupStatus = (window as any).acolyte?.gateway?.onStatusChanged?.(
       (s: ConnectionStatus) => setStatus(s)
     );
-    return () => cleanup?.();
+
+    // 监听命令日志
+    const cleanupLog = (window as any).acolyte?.commands?.onLog?.(
+      (entry: CommandLogEntry) => {
+        setLogs(prev => [entry, ...prev].slice(0, 50));
+      }
+    );
+
+    return () => {
+      cleanupStatus?.();
+      cleanupLog?.();
+    };
   }, []);
 
   return (
@@ -32,11 +56,7 @@ const App: React.FC = () => {
           onTokenChange={setToken}
         />
         <StatusPanel status={status} />
-        <MidscenePanel
-          onInitialize={(config) => {
-            (window as any).acolyte?.midscene?.action?.('initialize');
-          }}
-        />
+        <CommandLogPanel logs={logs} />
       </main>
     </div>
   );

@@ -20,4 +20,7 @@ export const IPC_CHANNELS = {
   CANVAS_NAVIGATE: 'canvas:navigate',
   CANVAS_EVAL: 'canvas:eval',
   CANVAS_SNAPSHOT: 'canvas:snapshot',
+
+  // 命令日志（主进程 → 渲染进程）
+  COMMAND_LOG: 'command:log',
 } as const;

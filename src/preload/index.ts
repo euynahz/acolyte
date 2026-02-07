@@ -26,6 +26,15 @@ contextBridge.exposeInMainWorld('acolyte', {
     set: (config: any) => ipcRenderer.invoke(IPC_CHANNELS.CONFIG_SET, config),
   },
 
+  // 命令日志
+  commands: {
+    onLog: (cb: (entry: { command: string; id: string; ok: boolean; ts: number }) => void) => {
+      const handler = (_: any, entry: any) => cb(entry);
+      ipcRenderer.on(IPC_CHANNELS.COMMAND_LOG, handler);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.COMMAND_LOG, handler);
+    },
+  },
+
   // Midscene
   midscene: {
     action: (instruction: string) =>
