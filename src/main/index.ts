@@ -7,12 +7,14 @@ import path from 'path';
 import { GatewayClient } from './gateway';
 import { MidsceneBridge } from './midscene';
 import { TrayManager } from './tray';
+import { CanvasManager } from './canvas';
 import { IPC_CHANNELS } from '../shared/ipc';
 
 let mainWindow: BrowserWindow | null = null;
 let gateway: GatewayClient | null = null;
 let midscene: MidsceneBridge | null = null;
 let tray: TrayManager | null = null;
+let canvas: CanvasManager | null = null;
 
 /** 创建主窗口 */
 function createMainWindow(): void {
@@ -65,6 +67,35 @@ function initGateway(url: string, token?: string): void {
     return { result: await midscene.query(question) };
   });
 
+  // 注册 Canvas 命令
+  gateway.registerCommand('canvas.present', async () => {
+    canvas?.present();
+    return { ok: true };
+  });
+
+  gateway.registerCommand('canvas.hide', async () => {
+    canvas?.hide();
+    return { ok: true };
+  });
+
+  gateway.registerCommand('canvas.navigate', async (params) => {
+    if (!canvas) throw new Error('Canvas 未初始化');
+    await canvas.navigate(params.url as string);
+    return { ok: true };
+  });
+
+  gateway.registerCommand('canvas.eval', async (params) => {
+    if (!canvas) throw new Error('Canvas 未初始化');
+    const result = await canvas.evaluate(params.js as string);
+    return { result };
+  });
+
+  gateway.registerCommand('canvas.snapshot', async () => {
+    if (!canvas) throw new Error('Canvas 未初始化');
+    const base64 = await canvas.snapshot();
+    return { image: base64 };
+  });
+
   // 状态变化通知 UI 和托盘
   gateway.on('status-changed', (status: string) => {
     tray?.setStatus(status as any);
@@ -95,6 +126,9 @@ app.whenReady().then(() => {
   // 初始化 midscene
   midscene = new MidsceneBridge();
 
+  // 初始化 Canvas
+  canvas = new CanvasManager();
+
   // 注册 IPC
   setupIPC();
 
@@ -121,4 +155,5 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   gateway?.stop();
   tray?.destroy();
+  canvas?.destroy();
 });

@@ -23,6 +23,7 @@
   "license": "MIT",
   "dependencies": {
     "electron-is-dev": "^3.0.1",
+    "midscene-pc": "^1.2.2",
     "uuid": "^13.0.0",
     "ws": "^8.19.0"
   },
