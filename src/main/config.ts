@@ -17,6 +17,12 @@ export interface OpenClawConfig {
       token?: string;
     };
   };
+  /** midscene 桌面自动化配置 */
+  midscene?: {
+    apiKey?: string;
+    baseUrl?: string;
+    modelName?: string;
+  };
 }
 
 /** 读取 openclaw.json 配置 */

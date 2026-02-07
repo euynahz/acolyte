@@ -1,8 +1,7 @@
-feat: UI polish - command log panel, status colors, real-time updates
+fix: canvas param alignment + async present race condition
 
-- Add CommandLogPanel with live command execution logs
-- Add COMMAND_LOG IPC channel for main->renderer notifications
-- Emit command-executed events from GatewayClient
-- Status colors: green/yellow/red for connected/connecting/disconnected
-- Chinese status labels in StatusPanel
-- Update TASK.md with current progress
+- canvas.eval: accept both javaScript and js param names
+- canvas.snapshot: handle jpeg/jpg format normalization
+- canvas.present: use navigate() directly when url provided
+- canvas.a2ui.pushJSONL: accept jsonl string content
+- CanvasManager: async present() + createWindow() to fix race

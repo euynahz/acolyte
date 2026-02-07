@@ -11,6 +11,7 @@ process.on('unhandledRejection', (err) => {
 
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'path';
+import { spawn } from 'child_process';
 import { GatewayClient } from './gateway';
 import { MidsceneBridge } from './midscene';
 import { TrayManager } from './tray';
@@ -66,17 +67,29 @@ function initGateway(url: string, token?: string): void {
   if (gateway) gateway.stop();
   gateway = new GatewayClient({ url, token });
 
-  // 注册桌面自动化命令
+  // 注册桌面自动化命令（懒初始化 midscene）
+  const ensureMidscene = async () => {
+    if (!midscene) throw new Error('Midscene 未创建');
+    if (midscene.getStatus() === 'idle') {
+      await midscene.initialize();
+    }
+    if (midscene.getStatus() !== 'ready') {
+      throw new Error(`Midscene 状态异常: ${midscene.getStatus()}`);
+    }
+  };
+
   gateway.registerCommand('desktop.action', async (params) => {
     const instruction = params.instruction as string;
-    if (!midscene) throw new Error('Midscene 未初始化');
-    return { result: await midscene.action(instruction) };
+    if (!instruction) throw new Error('缺少 instruction 参数');
+    await ensureMidscene();
+    return { result: await midscene!.action(instruction) };
   });
 
   gateway.registerCommand('desktop.query', async (params) => {
     const question = params.question as string;
-    if (!midscene) throw new Error('Midscene 未初始化');
-    return { result: await midscene.query(question) };
+    if (!question) throw new Error('缺少 question 参数');
+    await ensureMidscene();
+    return { result: await midscene!.query(question) };
   });
 
   // 注册 Canvas 命令
@@ -154,6 +167,90 @@ function initGateway(url: string, token?: string): void {
     return { ok: true };
   });
 
+  // 系统命令: system.run — 执行 shell 命令
+  gateway.registerCommand('system.run', async (params) => {
+    const command = params.command as string[] | undefined;
+    const rawCommand = params.rawCommand as string | undefined;
+    const cwd = params.cwd as string | undefined;
+    const env = params.env as Record<string, string> | undefined;
+    const timeoutMs = params.timeoutMs as number | undefined;
+
+    if (!command || !Array.isArray(command) || command.length === 0) {
+      throw new Error('缺少 command 参数');
+    }
+
+    return new Promise<Record<string, unknown>>((resolve) => {
+      const [cmd, ...args] = command;
+      const proc = spawn(cmd, args, {
+        cwd: cwd || undefined,
+        env: env ? { ...process.env, ...env } : process.env,
+        shell: true,
+        windowsHide: true,
+      });
+
+      let stdout = '';
+      let stderr = '';
+      let killed = false;
+
+      // 超时处理
+      const timeout = timeoutMs ?? 30000;
+      const timer = setTimeout(() => {
+        killed = true;
+        proc.kill('SIGTERM');
+      }, timeout);
+
+      proc.stdout?.on('data', (d) => { stdout += d.toString(); });
+      proc.stderr?.on('data', (d) => { stderr += d.toString(); });
+
+      proc.on('close', (exitCode) => {
+        clearTimeout(timer);
+        resolve({
+          stdout: stdout.trimEnd(),
+          stderr: stderr.trimEnd(),
+          success: exitCode === 0 && !killed,
+          exitCode: exitCode ?? -1,
+          error: killed ? `超时 (${timeout}ms)` : '',
+        });
+      });
+
+      proc.on('error', (err) => {
+        clearTimeout(timer);
+        resolve({
+          stdout: '',
+          stderr: '',
+          success: false,
+          exitCode: -1,
+          error: err.message,
+        });
+      });
+    });
+  });
+
+  // 系统命令: system.which — 检查命令是否存在
+  gateway.registerCommand('system.which', async (params) => {
+    const name = params.name as string;
+    if (!name) throw new Error('缺少 name 参数');
+
+    return new Promise<Record<string, unknown>>((resolve) => {
+      const proc = spawn('where', [name], {
+        shell: true,
+        windowsHide: true,
+      });
+      let stdout = '';
+      proc.stdout?.on('data', (d) => { stdout += d.toString(); });
+      proc.on('close', (code) => {
+        const found = code === 0 && stdout.trim().length > 0;
+        resolve({
+          found,
+          path: found ? stdout.trim().split('\n')[0].trim() : null,
+        });
+      });
+      proc.on('error', () => {
+        resolve({ found: false, path: null });
+      });
+    });
+  });
+
   // 状态变化通知 UI 和托盘
   gateway.on('status-changed', (status: string) => {
     tray?.setStatus(status as any);
@@ -186,8 +283,11 @@ function setupIPC(): void {
 
 /** App 就绪 */
 app.whenReady().then(() => {
-  // 初始化 midscene
-  midscene = new MidsceneBridge();
+  // 先读取配置
+  const cfg = loadOpenClawConfig();
+
+  // 初始化 midscene（传入配置，懒加载时才真正启动）
+  midscene = new MidsceneBridge(cfg?.midscene ?? {});
 
   // 初始化 Canvas
   canvas = new CanvasManager();
@@ -206,8 +306,7 @@ app.whenReady().then(() => {
   // 创建主窗口
   createMainWindow();
 
-  // 自动连接本地 Gateway（从配置读取 token）
-  const cfg = loadOpenClawConfig();
+  // 自动连接本地 Gateway
   const port = cfg?.gateway?.port ?? 18789;
   const token = cfg?.gateway?.auth?.token;
   initGateway(`ws://127.0.0.1:${port}`, token);
