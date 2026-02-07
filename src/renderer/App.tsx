@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { ConnectionPanel } from './components/ConnectionPanel';
 import { StatusPanel } from './components/StatusPanel';
+import { MidscenePanel } from './components/MidscenePanel';
 import './styles.css';
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -31,6 +32,11 @@ const App: React.FC = () => {
           onTokenChange={setToken}
         />
         <StatusPanel status={status} />
+        <MidscenePanel
+          onInitialize={(config) => {
+            (window as any).acolyte?.midscene?.action?.('initialize');
+          }}
+        />
       </main>
     </div>
   );
