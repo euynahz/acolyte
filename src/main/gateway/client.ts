@@ -172,6 +172,7 @@ export class GatewayClient extends EventEmitter {
         version: CLIENT_VERSION,
         platform: 'win32',
         mode: CLIENT_MODE,
+        displayName: 'Acolyte',
       },
       role, scopes,
       caps: this.config.caps ?? ['canvas', 'desktop'],
