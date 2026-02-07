@@ -15,6 +15,9 @@ interface CommandLogEntry {
   ts: number;
 }
 
+/** 已注册的命令数量 */
+const REGISTERED_COMMANDS = 12;
+
 const App: React.FC = () => {
   const [status, setStatus] = useState<ConnectionStatus>('disconnected');
   const [gatewayUrl, setGatewayUrl] = useState('ws://127.0.0.1:18789');
@@ -27,16 +30,14 @@ const App: React.FC = () => {
       .then((s: ConnectionStatus) => { if (s) setStatus(s); });
 
     // 监听连接状态变化
-    const cleanupStatus = (window as any).acolyte?.gateway?.onStatusChanged?.(
-      (s: ConnectionStatus) => setStatus(s)
-    );
+    const cleanupStatus = (window as any).acolyte?.gateway
+      ?.onStatusChanged?.((s: ConnectionStatus) => setStatus(s));
 
     // 监听命令日志
-    const cleanupLog = (window as any).acolyte?.commands?.onLog?.(
-      (entry: CommandLogEntry) => {
+    const cleanupLog = (window as any).acolyte?.commands
+      ?.onLog?.((entry: CommandLogEntry) => {
         setLogs(prev => [entry, ...prev].slice(0, 50));
-      }
-    );
+      });
 
     return () => {
       cleanupStatus?.();
@@ -48,6 +49,10 @@ const App: React.FC = () => {
     <div className="app">
       <Header status={status} />
       <main className="main">
+        <StatusPanel
+          status={status}
+          commandCount={REGISTERED_COMMANDS}
+        />
         <ConnectionPanel
           status={status}
           gatewayUrl={gatewayUrl}
@@ -55,7 +60,6 @@ const App: React.FC = () => {
           onUrlChange={setGatewayUrl}
           onTokenChange={setToken}
         />
-        <StatusPanel status={status} />
         <CommandLogPanel logs={logs} />
       </main>
     </div>

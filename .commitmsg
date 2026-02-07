@@ -1,7 +1,7 @@
-fix: canvas param alignment + async present race condition
+feat: system.run + system.which commands, midscene-pc integration
 
-- canvas.eval: accept both javaScript and js param names
-- canvas.snapshot: handle jpeg/jpg format normalization
-- canvas.present: use navigate() directly when url provided
-- canvas.a2ui.pushJSONL: accept jsonl string content
-- CanvasManager: async present() + createWindow() to fix race
+- system.run: execute shell commands with cwd/env/timeout support
+- system.which: check if command exists (Windows where)
+- midscene-pc installed, lazy init on first desktop.action call
+- config.ts: add midscene config type
+- .gitignore: exclude logs/

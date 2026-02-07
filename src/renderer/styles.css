@@ -1,14 +1,43 @@
+/* ===== 基础重置 ===== */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-body {
-  font-family: -apple-system, 'Segoe UI', sans-serif;
-  background: #1a1a2e;
-  color: #eee;
+:root {
+  --bg-base: #0f0f1a;
+  --bg-card: #16213e;
+  --bg-input: #0f3460;
+  --border: #2a2a4a;
+  --text-primary: #eee;
+  --text-secondary: #999;
+  --text-muted: #666;
+  --accent: #e94560;
+  --accent-hover: #ff6b81;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --blue: #60a5fa;
+  --radius: 8px;
+  --radius-sm: 4px;
 }
+
+body {
+  font-family: -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== 滚动条 ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover { background: #555; }
 
 .app {
   min-height: 100vh;
@@ -16,125 +45,166 @@ body {
   flex-direction: column;
 }
 
+/* ===== 头部 ===== */
 .header {
-  padding: 20px 24px;
-  background: #16213e;
-  border-bottom: 1px solid #333;
+  padding: 16px 24px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  -webkit-app-region: drag;
+  user-select: none;
 }
 
 .header h1 {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: 0.5px;
 }
 
 .subtitle {
-  font-size: 12px;
-  color: #888;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
 }
 
+/* ===== 主内容区 ===== */
 .main {
-  padding: 24px;
+  padding: 16px;
   flex: 1;
+  overflow-y: auto;
 }
 
+/* ===== 面板卡片 ===== */
 .panel {
-  background: #16213e;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 16px;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.panel:hover {
+  border-color: #3a3a5a;
 }
 
 .panel h2 {
-  font-size: 16px;
-  margin-bottom: 16px;
-  color: #ccc;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
 }
 
+/* ===== 表单 ===== */
 .form-group {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .form-group label {
   display: block;
-  font-size: 13px;
-  color: #999;
+  font-size: 12px;
+  color: var(--text-muted);
   margin-bottom: 4px;
+  font-weight: 500;
 }
 
 input {
   width: 100%;
-  padding: 8px 12px;
-  background: #0f3460;
-  border: 1px solid #444;
-  border-radius: 4px;
-  color: #eee;
-  font-size: 14px;
+  padding: 7px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  transition: border-color 0.2s;
 }
 
-button {
-  padding: 8px 20px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  margin-top: 8px;
+input:focus {
+  outline: none;
+  border-color: var(--accent);
 }
+
+input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== 按钮 ===== */
+button {
+  padding: 7px 18px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 6px;
+  transition: all 0.2s;
+}
+
+button:hover { opacity: 0.85; }
+button:active { transform: scale(0.97); }
 
 .btn-primary {
-  background: #e94560;
+  background: var(--accent);
   color: #fff;
 }
+.btn-primary:hover { background: var(--accent-hover); }
 
 .btn-danger {
-  background: #666;
-  color: #fff;
+  background: #444;
+  color: #ccc;
 }
+.btn-danger:hover { background: #555; }
 
+/* ===== 状态网格 ===== */
 .status-grid {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .status-item {
   display: flex;
   justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid #333;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
 }
 
+.status-item:last-child { border-bottom: none; }
+
 .status-label {
-  color: #999;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 .status-value {
-  color: #eee;
+  color: var(--text-primary);
   font-weight: 500;
-}
-
-/* 状态指示器颜色 */
-.status-value.connected {
-  color: #4ade80;
-}
-.status-value.connecting {
-  color: #facc15;
-}
-.status-value.disconnected {
-  color: #f87171;
-}
-.status-value.error {
-  color: #f87171;
-}
-
-/* 命令日志面板 */
-.empty-hint {
-  color: #666;
   font-size: 13px;
+}
+
+/* 状态颜色 */
+.status-value.connected { color: var(--green); }
+.status-value.connecting { color: var(--yellow); }
+.status-value.disconnected { color: var(--red); }
+.status-value.error { color: var(--red); }
+
+/* ===== 命令日志 ===== */
+.empty-hint {
+  color: var(--text-muted);
+  font-size: 12px;
   text-align: center;
-  padding: 16px 0;
+  padding: 20px 0;
+  font-style: italic;
 }
 
 .log-list {
-  max-height: 240px;
+  max-height: 220px;
   overflow-y: auto;
 }
 
@@ -142,32 +212,38 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid #222;
-  font-size: 13px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 12px;
+  flex-wrap: wrap;
 }
 
-.log-icon {
-  flex-shrink: 0;
-  font-size: 12px;
-}
+.log-entry:last-child { border-bottom: none; }
+
+.log-icon { flex-shrink: 0; font-size: 11px; }
 
 .log-cmd {
   flex: 1;
   font-family: 'Consolas', monospace;
-  color: #ddd;
+  color: #ccc;
+  font-size: 12px;
 }
 
+.log-ok .log-cmd { color: var(--green); }
+.log-err .log-cmd { color: var(--red); }
+
 .log-time {
-  color: #666;
-  font-size: 11px;
+  color: var(--text-muted);
+  font-size: 10px;
   flex-shrink: 0;
+  font-family: 'Consolas', monospace;
 }
 
 .log-error {
-  color: #f87171;
+  color: var(--red);
   font-size: 11px;
-  display: block;
   width: 100%;
   margin-top: 2px;
+  padding-left: 22px;
+  opacity: 0.8;
 }

@@ -13,9 +13,9 @@ const statusDots: Record<string, string> = {
 
 export const Header: React.FC<HeaderProps> = ({ status }) => (
   <header className="header">
-    <h1>
-      {statusDots[status] || '⚪'} Acolyte
-    </h1>
-    <span className="subtitle">OpenClaw Desktop Client</span>
+    <div>
+      <h1>{statusDots[status] || '⚪'} Acolyte</h1>
+      <span className="subtitle">OpenClaw Desktop Client v0.1.0</span>
+    </div>
   </header>
 );
