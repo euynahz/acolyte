@@ -17,6 +17,13 @@ export interface OpenClawConfig {
       token?: string;
     };
   };
+  /** 浏览器控制配置 */
+  browser?: {
+    enabled?: boolean;
+    cdpUrl?: string;
+    executablePath?: string;
+    headless?: boolean;
+  };
   /** midscene 桌面自动化配置 */
   midscene?: {
     apiKey?: string;

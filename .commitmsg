@@ -1,5 +1,4 @@
-feat: screen.record via PowerShell screenshot
+feat: system.notify Windows toast notifications
 
-- PS1 script for reliable Windows screen capture
-- screen.record command returns PNG base64
-- Gateway allowCommands updated with screen.record
+- Electron Notification API for desktop toasts
+- Supports title, body params
