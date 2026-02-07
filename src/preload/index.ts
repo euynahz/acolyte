@@ -5,6 +5,13 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 
 contextBridge.exposeInMainWorld('acolyte', {
+  // 窗口控制（无边框窗口）
+  window: {
+    minimize: () => ipcRenderer.invoke('window:minimize'),
+    maximize: () => ipcRenderer.invoke('window:maximize'),
+    close: () => ipcRenderer.invoke('window:close'),
+  },
+
   // Gateway 连接
   gateway: {
     connect: (url: string, token?: string) =>

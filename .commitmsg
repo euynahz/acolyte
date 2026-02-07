@@ -1,5 +1,5 @@
-feat: collapsible commands panel + styles
+feat: improved ConnectionPanel + button styles
 
-- CommandsPanel: shows all 12 registered commands
-- Collapsible toggle with arrow indicator
-- Blue monospace command names + descriptions
+- Connecting state disables inputs
+- Button row layout, disabled state styling
+- Better placeholder text

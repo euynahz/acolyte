@@ -6,38 +6,43 @@
 }
 
 :root {
-  --bg-base: #0f0f1a;
-  --bg-card: #16213e;
-  --bg-input: #0f3460;
-  --border: #2a2a4a;
-  --text-primary: #eee;
-  --text-secondary: #999;
-  --text-muted: #666;
-  --accent: #e94560;
-  --accent-hover: #ff6b81;
-  --green: #4ade80;
-  --yellow: #facc15;
+  --bg-base: #0a0a14;
+  --bg-card: #111827;
+  --bg-card-hover: #1a2235;
+  --bg-input: #0d1525;
+  --border: #1e293b;
+  --border-hover: #334155;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #475569;
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-glow: rgba(99, 102, 241, 0.15);
+  --green: #34d399;
+  --yellow: #fbbf24;
   --red: #f87171;
   --blue: #60a5fa;
-  --radius: 8px;
-  --radius-sm: 4px;
+  --cyan: #22d3ee;
+  --radius: 10px;
+  --radius-sm: 6px;
 }
 
 body {
-  font-family: -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-family: 'Segoe UI', -apple-system, sans-serif;
   background: var(--bg-base);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
 }
 
 /* ===== 滚动条 ===== */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #333;
-  border-radius: 3px;
+  background: var(--border);
+  border-radius: 2px;
 }
-::-webkit-scrollbar-thumb:hover { background: #555; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
 .app {
   min-height: 100vh;
@@ -45,28 +50,72 @@ body {
   flex-direction: column;
 }
 
-/* ===== 头部 ===== */
-.header {
-  padding: 16px 24px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border);
+/* ===== 自定义标题栏 ===== */
+.titlebar {
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  -webkit-app-region: drag;
-  user-select: none;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
-.header h1 {
-  font-size: 18px;
+.titlebar-drag {
+  -webkit-app-region: drag;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  height: 100%;
+}
+
+.titlebar-dot {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.titlebar-title {
+  font-size: 12px;
   font-weight: 600;
+  color: var(--text-secondary);
   letter-spacing: 0.5px;
 }
 
-.subtitle {
-  font-size: 11px;
+.titlebar-version {
+  font-size: 10px;
   color: var(--text-muted);
-  letter-spacing: 0.3px;
+}
+
+.titlebar-controls {
+  display: flex;
+  -webkit-app-region: no-drag;
+  height: 100%;
+}
+
+.tb-btn {
+  width: 46px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+  padding: 0;
+  margin: 0;
+}
+
+.tb-btn:hover {
+  background: rgba(255,255,255,0.08);
+}
+
+.tb-close:hover {
+  background: var(--red);
+  color: #fff;
 }
 
 /* ===== 主内容区 ===== */
@@ -80,23 +129,24 @@ body {
 .panel {
   background: var(--bg-card);
   border-radius: var(--radius);
-  padding: 16px 20px;
-  margin-bottom: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
   border: 1px solid var(--border);
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, background 0.2s;
 }
 
 .panel:hover {
-  border-color: #3a3a5a;
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
 }
 
 .panel h2 {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
-  margin-bottom: 12px;
-  color: var(--text-secondary);
+  margin-bottom: 10px;
+  color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.8px;
+  letter-spacing: 1.2px;
 }
 
 /* ===== 表单 ===== */
@@ -119,14 +169,15 @@ input {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
-  font-size: 13px;
-  font-family: 'Consolas', 'Courier New', monospace;
-  transition: border-color 0.2s;
+  font-size: 12px;
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 input:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
 input:disabled {
@@ -153,13 +204,20 @@ button:active { transform: scale(0.97); }
   background: var(--accent);
   color: #fff;
 }
-.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
 
 .btn-danger {
-  background: #444;
-  color: #ccc;
+  background: rgba(255,255,255,0.06);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
 }
-.btn-danger:hover { background: #555; }
+.btn-danger:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: var(--border-hover);
+}
 
 /* ===== 状态网格 ===== */
 .status-grid {
@@ -191,7 +249,7 @@ button:active { transform: scale(0.97); }
 /* 状态颜色 */
 .status-value.connected { color: var(--green); }
 .status-value.connecting { color: var(--yellow); }
-.status-value.disconnected { color: var(--red); }
+.status-value.disconnected { color: var(--text-muted); }
 .status-value.error { color: var(--red); }
 
 /* ===== 命令日志 ===== */
@@ -236,7 +294,7 @@ button:active { transform: scale(0.97); }
   color: var(--text-muted);
   font-size: 10px;
   flex-shrink: 0;
-  font-family: 'Consolas', monospace;
+  font-family: 'Cascadia Code', 'Consolas', monospace;
 }
 
 .log-error {
@@ -272,8 +330,8 @@ button:active { transform: scale(0.97); }
 }
 
 .cmd-name {
-  font-family: 'Consolas', monospace;
-  color: var(--blue);
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+  color: var(--cyan);
   font-size: 11px;
   min-width: 140px;
 }

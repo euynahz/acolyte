@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
+import { TitleBar } from './components/TitleBar';
 import { ConnectionPanel } from './components/ConnectionPanel';
 import { StatusPanel } from './components/StatusPanel';
 import { CommandLogPanel } from './components/CommandLogPanel';
@@ -48,7 +49,7 @@ const App: React.FC = () => {
 
   return (
     <div className="app">
-      <Header status={status} />
+      <TitleBar status={status} />
       <main className="main">
         <StatusPanel
           status={status}

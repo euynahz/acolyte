@@ -28,10 +28,16 @@ let canvas: CanvasManager | null = null;
 /** 创建主窗口 */
 function createMainWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 480,
-    height: 600,
+    width: 420,
+    height: 640,
     title: 'Acolyte',
+    frame: false,
+    transparent: false,
+    resizable: true,
+    minWidth: 360,
+    minHeight: 400,
     show: false,
+    backgroundColor: '#0a0a14',
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -268,6 +274,14 @@ function initGateway(url: string, token?: string): void {
 
 /** 注册 IPC 处理器 */
 function setupIPC(): void {
+  // 窗口控制（无边框窗口）
+  ipcMain.handle('window:minimize', () => mainWindow?.minimize());
+  ipcMain.handle('window:maximize', () => {
+    if (mainWindow?.isMaximized()) mainWindow.unmaximize();
+    else mainWindow?.maximize();
+  });
+  ipcMain.handle('window:close', () => mainWindow?.hide());
+
   ipcMain.handle(IPC_CHANNELS.GATEWAY_CONNECT, async (_e, url: string, token?: string) => {
     initGateway(url, token);
   });
