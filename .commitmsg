@@ -1,4 +1,1 @@
-feat: system.notify Windows toast notifications
-
-- Electron Notification API for desktop toasts
-- Supports title, body params
+chore: update TASK.md + extend config with browser type

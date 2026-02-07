@@ -21,6 +21,39 @@
   ],
   "author": "chiny",
   "license": "MIT",
+  "build": {
+    "appId": "com.openclaw.acolyte",
+    "productName": "Acolyte",
+    "directories": {
+      "output": "release"
+    },
+    "npmRebuild": false,
+    "files": [
+      "dist/**/*",
+      "scripts/screenshot.ps1",
+      "node_modules/**/*",
+      "!node_modules/midscene-pc/**",
+      "!node_modules/gui/**",
+      "package.json"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
+    },
+    "extraResources": [
+      {
+        "from": "scripts/screenshot.ps1",
+        "to": "scripts/screenshot.ps1"
+      }
+    ]
+  },
   "dependencies": {
     "electron-is-dev": "^3.0.1",
     "midscene-pc": "^1.2.2",
