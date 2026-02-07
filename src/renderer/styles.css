@@ -247,3 +247,38 @@ button:active { transform: scale(0.97); }
   padding-left: 22px;
   opacity: 0.8;
 }
+
+/* ===== 命令面板 ===== */
+.panel-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+
+.panel-toggle:hover {
+  color: var(--text-primary);
+}
+
+.cmd-list {
+  display: grid;
+  gap: 4px;
+}
+
+.cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 12px;
+}
+
+.cmd-name {
+  font-family: 'Consolas', monospace;
+  color: var(--blue);
+  font-size: 11px;
+  min-width: 140px;
+}
+
+.cmd-desc {
+  color: var(--text-muted);
+  font-size: 11px;
+}

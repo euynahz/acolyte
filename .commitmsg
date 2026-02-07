@@ -1,7 +1,8 @@
-feat: system.run + system.which commands, midscene-pc integration
+feat: UI polish - refined styles, CSS variables, better layout
 
-- system.run: execute shell commands with cwd/env/timeout support
-- system.which: check if command exists (Windows where)
-- midscene-pc installed, lazy init on first desktop.action call
-- config.ts: add midscene config type
-- .gitignore: exclude logs/
+- CSS variables for consistent theming
+- Custom scrollbar, hover effects, transitions
+- Draggable header region
+- Status panel shows command count
+- Monospace fonts for inputs and logs
+- Command log entries colored by success/failure

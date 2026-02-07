@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { ConnectionPanel } from './components/ConnectionPanel';
 import { StatusPanel } from './components/StatusPanel';
 import { CommandLogPanel } from './components/CommandLogPanel';
+import { CommandsPanel } from './components/CommandsPanel';
 import './styles.css';
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -61,6 +62,7 @@ const App: React.FC = () => {
           onTokenChange={setToken}
         />
         <CommandLogPanel logs={logs} />
+        <CommandsPanel />
       </main>
     </div>
   );
