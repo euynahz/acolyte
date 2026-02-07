@@ -1,121 +1,117 @@
 /**
  * OpenClaw Gateway WebSocket 客户端
  * 实现 Node 角色的连接、握手、命令分发
+ * 对齐 OpenClaw 真实协议实现
  */
 import WebSocket from 'ws';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { EventEmitter } from 'events';
 import type { ConnectionStatus, WsFrame, WsResponse } from '../../shared/protocol';
+import {
+  loadOrCreateDeviceIdentity,
+  buildAuthPayload,
+  signPayload,
+  publicKeyBase64Url,
+  type DeviceIdentity,
+} from './device-identity';
+import { DeviceAuthStore } from './device-auth-store';
 
 const PROTOCOL_VERSION = 3;
+const CLIENT_ID = 'acolyte';
+const CLIENT_MODE = 'node';
+const CLIENT_VERSION = '0.1.0';
 
 export interface GatewayConfig {
-  /** Gateway WS 地址，默认 ws://127.0.0.1:18789 */
   url: string;
-  /** 认证 token */
   token?: string;
-  /** 设备 ID */
-  deviceId: string;
-  /** 重连间隔 (ms) */
   reconnectInterval?: number;
+  caps?: string[];
+  commands?: string[];
+  permissions?: Record<string, boolean>;
 }
 
-/** 命令处理器类型 */
 export type CommandHandler = (params: Record<string, unknown>) => Promise<unknown>;
 
 export class GatewayClient extends EventEmitter {
   private ws: WebSocket | null = null;
   private config: GatewayConfig;
   private status: ConnectionStatus = 'disconnected';
-  private pendingRequests = new Map<string, {
-    resolve: (v: WsResponse) => void;
-    reject: (e: Error) => void;
-  }>();
+  private identity: DeviceIdentity;
+  private authStore: DeviceAuthStore;
   private commandHandlers = new Map<string, CommandHandler>();
-  private reconnectTimer: NodeJS.Timeout | null = null;
-  private deviceToken: string | null = null;
+  private pending = new Map<string, {
+    resolve: (v: any) => void;
+    reject: (e: Error) => void;
+    expectFinal?: boolean;
+  }>();
+  private connectNonce: string | null = null;
+  private connectSent = false;
+  private closed = false;
+  private backoffMs = 1000;
+  private tickIntervalMs = 30000;
+  private lastTick = 0;
+  private tickTimer: NodeJS.Timeout | null = null;
+  private connectTimer: NodeJS.Timeout | null = null;
 
   constructor(config: GatewayConfig) {
     super();
-    this.config = {
-      reconnectInterval: 5000,
-      ...config,
-    };
+    this.config = config;
+    this.identity = loadOrCreateDeviceIdentity();
+    this.authStore = new DeviceAuthStore();
   }
 
-  /** 获取当前连接状态 */
-  getStatus(): ConnectionStatus {
-    return this.status;
-  }
+  getStatus(): ConnectionStatus { return this.status; }
 
-  /** 注册命令处理器 */
   registerCommand(name: string, handler: CommandHandler): void {
     this.commandHandlers.set(name, handler);
   }
 
-  /** 连接到 Gateway */
-  async connect(): Promise<void> {
-    if (this.ws) {
-      this.disconnect();
-    }
+  /** 启动连接 */
+  start(): void {
+    this.closed = false;
+    this.connectSent = false;
+    this.connectNonce = null;
+    const url = this.config.url;
+    console.log(`[Gateway] 连接 ${url}...`);
     this.setStatus('connecting');
-
-    return new Promise((resolve, reject) => {
-      try {
-        this.ws = new WebSocket(this.config.url);
-        this.ws.on('open', () => {
-          console.log('[Gateway] WebSocket 已连接');
-        });
-        this.ws.on('message', (data) => {
-          this.handleMessage(data.toString(), resolve, reject);
-        });
-        this.ws.on('close', () => {
-          console.log('[Gateway] WebSocket 已断开');
-          this.setStatus('disconnected');
-          this.scheduleReconnect();
-        });
-        this.ws.on('error', (err) => {
-          console.error('[Gateway] WebSocket 错误:', err.message);
-          this.setStatus('error');
-          reject(err);
-        });
-      } catch (err) {
-        this.setStatus('error');
-        reject(err);
-      }
+    this.ws = new WebSocket(url);
+    this.ws.on('open', () => this.queueConnect());
+    this.ws.on('message', (d) => this.handleMessage(d.toString()));
+    this.ws.on('close', (code, reason) => {
+      this.ws = null;
+      this.flushPending(new Error(`closed ${code}`));
+      this.setStatus('disconnected');
+      this.scheduleReconnect();
+    });
+    this.ws.on('error', (err) => {
+      console.error('[Gateway] WS错误:', err.message);
     });
   }
 
-  /** 断开连接 */
-  disconnect(): void {
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-    if (this.ws) {
-      this.ws.close();
-      this.ws = null;
-    }
+  /** 停止连接 */
+  stop(): void {
+    this.closed = true;
+    if (this.tickTimer) { clearInterval(this.tickTimer); this.tickTimer = null; }
+    if (this.connectTimer) { clearTimeout(this.connectTimer); this.connectTimer = null; }
+    this.ws?.close();
+    this.ws = null;
+    this.flushPending(new Error('stopped'));
     this.setStatus('disconnected');
   }
 
   /** 发送请求并等待响应 */
-  async request(method: string, params: Record<string, unknown> = {}): Promise<WsResponse> {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      throw new Error('Gateway 未连接');
-    }
-    const id = uuidv4();
-    const frame = { type: 'req', id, method, params };
-
+  request(method: string, params: Record<string, unknown> = {}): Promise<any> {
     return new Promise((resolve, reject) => {
-      this.pendingRequests.set(id, { resolve, reject });
-      this.ws!.send(JSON.stringify(frame));
-
-      // 30秒超时
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+        return reject(new Error('未连接'));
+      }
+      const id = randomUUID();
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ type: 'req', id, method, params }));
       setTimeout(() => {
-        if (this.pendingRequests.has(id)) {
-          this.pendingRequests.delete(id);
-          reject(new Error(`请求超时: ${method}`));
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error(`超时: ${method}`));
         }
       }, 30000);
     });
@@ -123,160 +119,194 @@ export class GatewayClient extends EventEmitter {
 
   // ---- 私有方法 ----
 
-  private setStatus(status: ConnectionStatus): void {
-    this.status = status;
-    this.emit('status-changed', status);
+  private setStatus(s: ConnectionStatus): void {
+    this.status = s;
+    this.emit('status-changed', s);
   }
 
-  private scheduleReconnect(): void {
-    if (this.reconnectTimer) return;
-    const interval = this.config.reconnectInterval ?? 5000;
-    console.log(`[Gateway] ${interval}ms 后重连...`);
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null;
-      this.connect().catch(() => {});
-    }, interval);
+  /** 延迟发送 connect（等待可能的 challenge） */
+  private queueConnect(): void {
+    this.connectNonce = null;
+    this.connectSent = false;
+    if (this.connectTimer) clearTimeout(this.connectTimer);
+    this.connectTimer = setTimeout(() => this.sendConnect(), 750);
   }
 
-  private handleMessage(
-    raw: string,
-    connectResolve?: (v: void) => void,
-    connectReject?: (e: Error) => void,
-  ): void {
-    let frame: WsFrame;
-    try {
-      frame = JSON.parse(raw);
-    } catch {
-      console.error('[Gateway] 无法解析帧:', raw.slice(0, 200));
-      return;
+  /** 发送 connect 握手（含 Ed25519 签名） */
+  private sendConnect(): void {
+    if (this.connectSent) return;
+    this.connectSent = true;
+    if (this.connectTimer) {
+      clearTimeout(this.connectTimer);
+      this.connectTimer = null;
     }
 
-    switch (frame.type) {
-      case 'event':
-        this.handleEvent(frame, connectResolve, connectReject);
-        break;
-      case 'res':
-        this.handleResponse(frame);
-        break;
-      case 'req':
-        this.handleIncomingRequest(frame);
-        break;
-    }
-  }
+    const role = 'node';
+    const scopes: string[] = [];
+    const nonce = this.connectNonce ?? undefined;
+    const storedToken = this.authStore.load(
+      this.identity.deviceId, role,
+    );
+    const authToken = storedToken ?? this.config.token ?? undefined;
+    const signedAtMs = Date.now();
 
-  /** 处理 Gateway 事件 */
-  private handleEvent(
-    frame: { event: string; payload: Record<string, unknown> },
-    connectResolve?: (v: void) => void,
-    connectReject?: (e: Error) => void,
-  ): void {
-    if (frame.event === 'connect.challenge') {
-      // 收到挑战，发送 connect 请求
-      const nonce = frame.payload.nonce as string;
-      this.sendConnect(nonce).then(() => {
-        // connect 响应会在 handleResponse 中处理
-      }).catch((err) => {
-        connectReject?.(err);
-      });
-      return;
-    }
+    // 构建签名
+    const payload = buildAuthPayload({
+      deviceId: this.identity.deviceId,
+      clientId: CLIENT_ID,
+      clientMode: CLIENT_MODE,
+      role, scopes, signedAtMs,
+      token: authToken ?? null,
+      nonce,
+    });
+    const signature = signPayload(
+      this.identity.privateKeyPem, payload,
+    );
 
-    // 通用事件转发
-    this.emit('event', frame.event, frame.payload);
-    this.emit(`event:${frame.event}`, frame.payload);
-  }
-
-  /** 处理响应帧 */
-  private handleResponse(frame: WsResponse): void {
-    const pending = this.pendingRequests.get(frame.id);
-    if (pending) {
-      this.pendingRequests.delete(frame.id);
-      pending.resolve(frame);
-    }
-
-    // 检查是否是 connect 响应
-    if (frame.ok && frame.payload?.type === 'hello-ok') {
-      console.log('[Gateway] 握手成功，协议版本:', frame.payload.protocol);
-      // 保存 deviceToken
-      const auth = frame.payload.auth as { deviceToken?: string } | undefined;
-      if (auth?.deviceToken) {
-        this.deviceToken = auth.deviceToken;
-      }
-      this.setStatus('connected');
-    }
-  }
-
-  /** 处理 Gateway 发来的命令请求 */
-  private async handleIncomingRequest(frame: {
-    type: 'req'; id: string; method: string; params: Record<string, unknown>;
-  }): Promise<void> {
-    const handler = this.commandHandlers.get(frame.method);
-    if (!handler) {
-      this.sendResponse(frame.id, false, undefined, `未知命令: ${frame.method}`);
-      return;
-    }
-
-    try {
-      const result = await handler(frame.params);
-      this.sendResponse(frame.id, true, result as Record<string, unknown>);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.sendResponse(frame.id, false, undefined, msg);
-    }
-  }
-
-  /** 发送 connect 握手 */
-  private async sendConnect(nonce: string): Promise<void> {
     const commands = Array.from(this.commandHandlers.keys());
-    const id = uuidv4();
-    const frame = {
-      type: 'req',
-      id,
-      method: 'connect',
-      params: {
-        minProtocol: PROTOCOL_VERSION,
-        maxProtocol: PROTOCOL_VERSION,
-        client: {
-          id: 'acolyte-win',
-          version: '0.1.0',
-          platform: 'windows',
-          mode: 'node',
-        },
-        role: 'node',
-        scopes: [],
-        caps: ['canvas', 'desktop'],
-        commands,
-        permissions: {
-          'desktop.action': true,
-          'canvas.navigate': true,
-        },
-        auth: {
-          token: this.deviceToken || this.config.token || '',
-        },
-        device: {
-          id: this.config.deviceId,
-          nonce,
-        },
+    const params = {
+      minProtocol: PROTOCOL_VERSION,
+      maxProtocol: PROTOCOL_VERSION,
+      client: {
+        id: CLIENT_ID,
+        version: CLIENT_VERSION,
+        platform: 'win32',
+        mode: CLIENT_MODE,
+      },
+      role, scopes,
+      caps: this.config.caps ?? ['canvas', 'desktop'],
+      commands,
+      permissions: this.config.permissions ?? {},
+      auth: authToken ? { token: authToken } : undefined,
+      device: {
+        id: this.identity.deviceId,
+        publicKey: publicKeyBase64Url(this.identity.publicKeyPem),
+        signature,
+        signedAt: signedAtMs,
+        nonce,
       },
     };
 
-    this.ws!.send(JSON.stringify(frame));
-    // connect 响应在 handleResponse 中处理
-    this.pendingRequests.set(id, {
-      resolve: () => {},
-      reject: (err) => console.error('[Gateway] connect 失败:', err),
+    // 发送 connect 并处理响应
+    this.request('connect', params).then((helloOk) => {
+      const auth = helloOk?.auth;
+      if (auth?.deviceToken) {
+        this.authStore.save(
+          this.identity.deviceId,
+          auth.role ?? role,
+          auth.deviceToken,
+          auth.scopes ?? [],
+        );
+      }
+      // 设置心跳间隔
+      this.backoffMs = 1000;
+      this.tickIntervalMs = typeof helloOk?.policy?.tickIntervalMs === 'number'
+        ? helloOk.policy.tickIntervalMs : 30000;
+      this.lastTick = Date.now();
+      this.startTickWatch();
+      this.setStatus('connected');
+      console.log('[Gateway] 握手成功');
+    }).catch((err) => {
+      console.error('[Gateway] connect 失败:', err.message);
+      this.ws?.close(1008, 'connect failed');
     });
   }
 
+  /** 处理收到的消息 */
+  private handleMessage(raw: string): void {
+    let parsed: any;
+    try { parsed = JSON.parse(raw); }
+    catch { return; }
+
+    // 事件帧
+    if (parsed.type === 'event') {
+      if (parsed.event === 'connect.challenge') {
+        const nonce = parsed.payload?.nonce;
+        if (typeof nonce === 'string') {
+          this.connectNonce = nonce;
+          this.sendConnect();
+        }
+        return;
+      }
+      if (parsed.event === 'tick') {
+        this.lastTick = Date.now();
+      }
+      this.emit('event', parsed.event, parsed.payload);
+      return;
+    }
+
+    // 响应帧
+    if (parsed.type === 'res') {
+      const p = this.pending.get(parsed.id);
+      if (!p) return;
+      this.pending.delete(parsed.id);
+      if (parsed.ok) p.resolve(parsed.payload);
+      else p.reject(new Error(parsed.error?.message ?? 'unknown'));
+      return;
+    }
+
+    // 请求帧（Gateway 调用 Node 命令）
+    if (parsed.type === 'req') {
+      this.handleIncoming(parsed);
+    }
+  }
+
+  /** 处理 Gateway 发来的命令调用 */
+  private async handleIncoming(frame: {
+    id: string; method: string; params: Record<string, unknown>;
+  }): Promise<void> {
+    const handler = this.commandHandlers.get(frame.method);
+    if (!handler) {
+      this.sendRes(frame.id, false, undefined, `未知命令: ${frame.method}`);
+      return;
+    }
+    try {
+      const result = await handler(frame.params);
+      this.sendRes(frame.id, true, result as any);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.sendRes(frame.id, false, undefined, msg);
+    }
+  }
+
   /** 发送响应帧 */
-  private sendResponse(
-    id: string,
-    ok: boolean,
-    payload?: Record<string, unknown>,
-    error?: string,
-  ): void {
+  private sendRes(id: string, ok: boolean, payload?: any, error?: string): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-    const frame: WsResponse = { type: 'res', id, ok, ...(ok ? { payload } : { error }) };
+    const frame: any = { type: 'res', id, ok };
+    if (ok) frame.payload = payload ?? {};
+    else frame.error = { message: error ?? 'unknown' };
     this.ws.send(JSON.stringify(frame));
+  }
+
+  /** 指数退避重连 */
+  private scheduleReconnect(): void {
+    if (this.closed) return;
+    if (this.tickTimer) {
+      clearInterval(this.tickTimer);
+      this.tickTimer = null;
+    }
+    const delay = this.backoffMs;
+    this.backoffMs = Math.min(this.backoffMs * 2, 30000);
+    console.log(`[Gateway] ${delay}ms 后重连...`);
+    setTimeout(() => this.start(), delay);
+  }
+
+  /** tick 心跳监控（超时自动断开） */
+  private startTickWatch(): void {
+    if (this.tickTimer) clearInterval(this.tickTimer);
+    const interval = Math.max(this.tickIntervalMs, 1000);
+    this.tickTimer = setInterval(() => {
+      if (this.closed || !this.lastTick) return;
+      if (Date.now() - this.lastTick > this.tickIntervalMs * 2) {
+        console.warn('[Gateway] tick 超时，断开连接');
+        this.ws?.close(4000, 'tick timeout');
+      }
+    }, interval);
+  }
+
+  /** 清空所有待处理请求 */
+  private flushPending(err: Error): void {
+    for (const [, p] of this.pending) p.reject(err);
+    this.pending.clear();
   }
 }

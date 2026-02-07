@@ -49,11 +49,8 @@ function createMainWindow(): void {
 
 /** 初始化 Gateway 连接 */
 function initGateway(url: string, token?: string): void {
-  gateway = new GatewayClient({
-    url,
-    token,
-    deviceId: `acolyte-${require('os').hostname()}`,
-  });
+  if (gateway) gateway.stop();
+  gateway = new GatewayClient({ url, token });
 
   // 注册桌面自动化命令
   gateway.registerCommand('desktop.action', async (params) => {
@@ -75,9 +72,7 @@ function initGateway(url: string, token?: string): void {
   });
 
   // 发起连接
-  gateway.connect().catch((err) => {
-    console.error('[Main] Gateway 连接失败:', err.message);
-  });
+  gateway.start();
 }
 
 /** 注册 IPC 处理器 */
@@ -87,7 +82,7 @@ function setupIPC(): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.GATEWAY_DISCONNECT, async () => {
-    gateway?.disconnect();
+    gateway?.stop();
   });
 
   ipcMain.handle(IPC_CHANNELS.GATEWAY_STATUS, async () => {
@@ -107,7 +102,7 @@ app.whenReady().then(() => {
   tray = new TrayManager({
     onShowWindow: () => mainWindow?.show(),
     onConnect: () => initGateway('ws://127.0.0.1:18789'),
-    onDisconnect: () => gateway?.disconnect(),
+    onDisconnect: () => gateway?.stop(),
   });
   tray.create();
 
@@ -124,6 +119,6 @@ app.on('window-all-closed', () => {
 
 // 真正退出前清理
 app.on('before-quit', () => {
-  gateway?.disconnect();
+  gateway?.stop();
   tray?.destroy();
 });
