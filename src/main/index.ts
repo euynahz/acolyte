@@ -8,6 +8,7 @@ import { GatewayClient } from './gateway';
 import { MidsceneBridge } from './midscene';
 import { TrayManager } from './tray';
 import { CanvasManager } from './canvas';
+import { loadOpenClawConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
 
 let mainWindow: BrowserWindow | null = null;
@@ -142,6 +143,12 @@ app.whenReady().then(() => {
 
   // 创建主窗口
   createMainWindow();
+
+  // 自动连接本地 Gateway（从配置读取 token）
+  const cfg = loadOpenClawConfig();
+  const port = cfg?.gateway?.port ?? 18789;
+  const token = cfg?.gateway?.auth?.token;
+  initGateway(`ws://127.0.0.1:${port}`, token);
 
   console.log('[Acolyte] 启动完成');
 });

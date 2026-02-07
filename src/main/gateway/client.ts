@@ -17,7 +17,7 @@ import {
 import { DeviceAuthStore } from './device-auth-store';
 
 const PROTOCOL_VERSION = 3;
-const CLIENT_ID = 'acolyte';
+const CLIENT_ID = 'node-host';
 const CLIENT_MODE = 'node';
 const CLIENT_VERSION = '0.1.0';
 
