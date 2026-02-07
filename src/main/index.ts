@@ -9,7 +9,7 @@ process.on('unhandledRejection', (err) => {
   console.error('[FATAL] unhandledRejection:', err);
 });
 
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, desktopCapturer, screen } from 'electron';
 import path from 'path';
 import { spawn } from 'child_process';
 import { GatewayClient } from './gateway';
@@ -254,6 +254,50 @@ function initGateway(url: string, token?: string): void {
       proc.on('error', () => {
         resolve({ found: false, path: null });
       });
+    });
+  });
+
+  // 系统命令: screen.record — 屏幕截图
+  gateway.registerCommand('screen.record', async (params) => {
+    const screenIndex = (params.screenIndex as number) ?? 0;
+    const fs = await import('fs');
+    const os = await import('os');
+    const crypto = await import('crypto');
+    const tmpFile = path.join(
+      os.tmpdir(),
+      `acolyte-screen-${crypto.randomUUID()}.png`,
+    );
+
+    // 用独立 PS1 脚本截屏
+    const scriptPath = path.join(__dirname, '../../scripts/screenshot.ps1');
+
+    return new Promise<Record<string, unknown>>((resolve, reject) => {
+      const proc = spawn('powershell', [
+        '-NoProfile', '-ExecutionPolicy', 'Bypass',
+        '-File', scriptPath,
+        '-OutPath', tmpFile,
+        '-ScreenIndex', String(screenIndex),
+      ], { windowsHide: true });
+
+      let stderr = '';
+      proc.stderr?.on('data', (d) => { stderr += d.toString(); });
+
+      proc.on('close', (code) => {
+        if (code !== 0 || !fs.existsSync(tmpFile)) {
+          reject(new Error(`截屏失败: ${stderr || 'exit ' + code}`));
+          return;
+        }
+        const buf = fs.readFileSync(tmpFile);
+        fs.unlinkSync(tmpFile);
+        resolve({
+          base64: buf.toString('base64'),
+          format: 'png',
+          durationMs: 0,
+          hasAudio: false,
+        });
+      });
+
+      proc.on('error', (err) => reject(err));
     });
   });
 
