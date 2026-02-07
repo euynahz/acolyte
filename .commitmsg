@@ -1,7 +1,5 @@
-feat: frameless window + custom titlebar + indigo theme
+feat: screen.record via PowerShell screenshot
 
-- Frameless BrowserWindow with custom titlebar
-- SVG window control buttons (min/max/close)
-- Indigo/slate dark theme with CSS variables
-- Accent glow effects on focus/hover
-- Draggable titlebar region
+- PS1 script for reliable Windows screen capture
+- screen.record command returns PNG base64
+- Gateway allowCommands updated with screen.record

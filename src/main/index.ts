@@ -9,7 +9,7 @@ process.on('unhandledRejection', (err) => {
   console.error('[FATAL] unhandledRejection:', err);
 });
 
-import { app, BrowserWindow, ipcMain, desktopCapturer, screen } from 'electron';
+import { app, BrowserWindow, ipcMain, desktopCapturer, screen, Notification } from 'electron';
 import path from 'path';
 import { spawn } from 'child_process';
 import { GatewayClient } from './gateway';
@@ -299,6 +299,21 @@ function initGateway(url: string, token?: string): void {
 
       proc.on('error', (err) => reject(err));
     });
+  });
+
+  // 系统命令: system.notify — Windows 桌面通知
+  gateway.registerCommand('system.notify', async (params) => {
+    const title = (params.title as string) || 'Acolyte';
+    const body = (params.body as string) || '';
+
+    const notification = new Notification({
+      title,
+      body,
+      silent: false,
+    });
+    notification.show();
+
+    return { ok: true };
   });
 
   // 状态变化通知 UI 和托盘
