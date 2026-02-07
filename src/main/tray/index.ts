@@ -25,23 +25,11 @@ export class TrayManager {
 
   /** 创建托盘图标 */
   create(): void {
-    // 生成 16x16 简单图标
-    const size = 16;
-    const buf = Buffer.alloc(size * size * 4);
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const cx = x - 7.5, cy = y - 7.5;
-        const d = Math.sqrt(cx * cx + cy * cy);
-        const i = (y * size + x) * 4;
-        if (d < 6) {
-          buf[i] = 233; buf[i+1] = 69;
-          buf[i+2] = 96; buf[i+3] = 255;
-        }
-      }
-    }
-    const icon = nativeImage.createFromBuffer(buf, {
-      width: size, height: size,
-    });
+    // 内嵌 16x16 PNG 图标（粉红色圆点）
+    const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANElEQVR4nGNgGLTgpWvCf2RMtkaSDCKkmaAhFBlArGachgwDAwY+Fog1BK9mfAYRrZHuAABfNB3AoMfAjwAAAABJRU5ErkJggg==';
+    const icon = nativeImage.createFromBuffer(
+      Buffer.from(PNG_B64, 'base64'),
+    );
     this.tray = new Tray(icon);
     this.tray.setToolTip('Acolyte - OpenClaw Desktop');
     this.updateMenu();

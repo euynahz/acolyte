@@ -2,6 +2,13 @@
  * Acolyte - Electron 主进程入口
  * OpenClaw Windows Desktop Client
  */
+process.on('uncaughtException', (err) => {
+  console.error('[FATAL] uncaughtException:', err);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('[FATAL] unhandledRejection:', err);
+});
+
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'path';
 import { GatewayClient } from './gateway';
@@ -31,12 +38,16 @@ function createMainWindow(): void {
     },
   });
 
-  // 开发模式加载 vite dev server，生产模式加载打包文件
+  // 优先加载 vite dev server，失败则加载构建产物
   const isDev = !app.isPackaged;
+  const rendererHtml = path.join(__dirname, '../renderer/index.html');
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173');
+    mainWindow.loadURL('http://localhost:5173').catch(() => {
+      // Vite dev server 未启动，回退到构建产物
+      mainWindow?.loadFile(rendererHtml);
+    });
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
+    mainWindow.loadFile(rendererHtml);
   }
 
   mainWindow.on('close', (e) => {
@@ -155,12 +166,22 @@ app.whenReady().then(() => {
 
 // 所有窗口关闭时不退出（托盘常驻）
 app.on('window-all-closed', () => {
+  console.log('[Acolyte] window-all-closed 触发');
   // 不退出，托盘常驻
 });
 
 // 真正退出前清理
-app.on('before-quit', () => {
+app.on('before-quit', (e) => {
+  console.log('[Acolyte] before-quit 触发');
   gateway?.stop();
   tray?.destroy();
   canvas?.destroy();
+});
+
+app.on('will-quit', () => {
+  console.log('[Acolyte] will-quit 触发');
+});
+
+app.on('quit', (_e, code) => {
+  console.log('[Acolyte] quit 触发, code:', code);
 });
