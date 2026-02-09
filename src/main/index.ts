@@ -28,6 +28,7 @@ import {
   resolveExecApprovalsPath,
 } from './exec-approvals';
 import { loadWindowBounds, trackWindowBounds } from './window-state';
+import { logger } from './logger';
 
 let mainWindow: BrowserWindow | null = null;
 let gateway: GatewayClient | null = null;
@@ -384,11 +385,13 @@ function initGateway(url: string, token?: string): void {
   gateway.on('status-changed', (status: string) => {
     tray?.setStatus(status as any);
     mainWindow?.webContents.send(IPC_CHANNELS.GATEWAY_STATUS_CHANGED, status);
+    logger.logConnection(status);
   });
 
-  // 命令执行日志通知 UI
+  // 命令执行日志通知 UI + 持久化
   gateway.on('command-executed', (entry: any) => {
     mainWindow?.webContents.send(IPC_CHANNELS.COMMAND_LOG, entry);
+    logger.logCommand(entry);
   });
 
   // 发起连接
@@ -420,6 +423,10 @@ function setupIPC(): void {
 
 /** App 就绪 */
 app.whenReady().then(() => {
+  // 初始化日志系统
+  logger.init();
+  logger.log('INFO', 'Acolyte starting');
+
   // 先读取配置
   const cfg = loadOpenClawConfig();
 
@@ -460,9 +467,11 @@ app.on('window-all-closed', () => {
 // 真正退出前清理
 app.on('before-quit', (e) => {
   console.log('[Acolyte] before-quit 触发');
+  logger.log('INFO', 'Acolyte shutting down');
   gateway?.stop();
   tray?.destroy();
   canvas?.destroy();
+  logger.close();
 });
 
 app.on('will-quit', () => {

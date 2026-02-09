@@ -48,6 +48,16 @@
 - [x] 构建成功: Acolyte 0.1.0.exe (portable 108.7MB) + Setup (108.9MB)
 - [x] 需要 Windows 开发者模式（symlink 权限）
 
+### P13: 窗口位置持久化 (31d9edc)
+- [x] window-state 模块: 保存/恢复窗口 bounds
+- [x] 主窗口 + Canvas 窗口位置/大小/最大化状态持久化
+- [x] 显示器可见性检查（防止窗口跑到屏幕外）
+
+### P14: 日志持久化
+- [x] Logger 模块: 按日期写入 ~/.openclaw/acolyte/logs/
+- [x] 命令执行日志 + 连接状态变化 + 启动/关闭
+- [x] 自动轮转（保留最近7天）
+
 ## 待做 📋
 
 - browser.proxy — CDP 浏览器代理（工作量大）
