@@ -16,7 +16,7 @@ import { GatewayClient } from './gateway';
 import { MidsceneBridge } from './midscene';
 import { TrayManager } from './tray';
 import { CanvasManager } from './canvas';
-import { loadOpenClawConfig } from './config';
+import { loadOpenClawConfig, resolveMidsceneConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
 import {
   ensureExecApprovals,
@@ -431,7 +431,7 @@ app.whenReady().then(() => {
   const cfg = loadOpenClawConfig();
 
   // 初始化 midscene（传入配置，懒加载时才真正启动）
-  midscene = new MidsceneBridge(cfg?.midscene ?? {});
+  midscene = new MidsceneBridge(resolveMidsceneConfig(cfg));
 
   // 初始化 Canvas
   canvas = new CanvasManager();

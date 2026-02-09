@@ -4,15 +4,7 @@
  * 将 Agent 指令转发给 midscene 执行
  */
 import { EventEmitter } from 'events';
-
-export interface MidsceneConfig {
-  /** 视觉模型 API Key */
-  apiKey?: string;
-  /** 视觉模型名称 */
-  modelName?: string;
-  /** API 基础 URL */
-  baseUrl?: string;
-}
+import type { MidsceneConfig } from '../config';
 
 export type MidsceneStatus = 'idle' | 'initializing' | 'ready' | 'busy' | 'error';
 
@@ -45,6 +37,9 @@ export class MidsceneBridge extends EventEmitter {
       }
       if (this.config.modelName) {
         process.env.MIDSCENE_MODEL_NAME = this.config.modelName;
+      }
+      if (this.config.useQwen3VL !== undefined) {
+        process.env.MIDSCENE_USE_QWEN3_VL = String(this.config.useQwen3VL);
       }
 
       // 动态加载 midscene-pc（可能未安装）
