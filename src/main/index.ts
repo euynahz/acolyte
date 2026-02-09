@@ -16,6 +16,8 @@ import { GatewayClient } from './gateway';
 import { MidsceneBridge } from './midscene';
 import { TrayManager } from './tray';
 import { CanvasManager } from './canvas';
+import { CameraManager } from './camera';
+import { getLocation } from './location';
 import { loadOpenClawConfig, resolveMidsceneConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
 import {
@@ -35,6 +37,7 @@ let gateway: GatewayClient | null = null;
 let midscene: MidsceneBridge | null = null;
 let tray: TrayManager | null = null;
 let canvas: CanvasManager | null = null;
+let camera: CameraManager | null = null;
 
 /** 创建主窗口 */
 function createMainWindow(): void {
@@ -338,6 +341,42 @@ function initGateway(url: string, token?: string): void {
     return { ok: true };
   });
 
+  // 摄像头命令: camera.list
+  gateway.registerCommand('camera.list', async () => {
+    if (!camera) camera = new CameraManager();
+    const devices = await camera.list();
+    return { devices };
+  });
+
+  // 摄像头命令: camera.snap
+  gateway.registerCommand('camera.snap', async (params) => {
+    if (!camera) camera = new CameraManager();
+    const result = await camera.snap({
+      deviceId: params.deviceId as string | undefined,
+      maxWidth: params.maxWidth as number | undefined,
+      quality: params.quality as number | undefined,
+    });
+    return result;
+  });
+
+  // 摄像头命令: camera.clip
+  gateway.registerCommand('camera.clip', async (params) => {
+    if (!camera) camera = new CameraManager();
+    const result = await camera.clip({
+      deviceId: params.deviceId as string | undefined,
+      durationMs: params.durationMs as number | undefined,
+      maxWidth: params.maxWidth as number | undefined,
+    });
+    return result;
+  });
+
+  // 位置命令: location.get
+  gateway.registerCommand('location.get', async (params) => {
+    const timeoutMs = (params.timeoutMs as number) || 10000;
+    const loc = await getLocation(timeoutMs);
+    return loc;
+  });
+
   // 系统命令: system.execApprovals.get — 读取 exec-approvals 配置
   gateway.registerCommand('system.execApprovals.get', async () => {
     ensureExecApprovals();
@@ -471,6 +510,7 @@ app.on('before-quit', (e) => {
   gateway?.stop();
   tray?.destroy();
   canvas?.destroy();
+  camera?.destroy();
   logger.close();
 });
 
