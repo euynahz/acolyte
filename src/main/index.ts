@@ -27,6 +27,7 @@ import {
   requireBaseHash,
   resolveExecApprovalsPath,
 } from './exec-approvals';
+import { loadWindowBounds, trackWindowBounds } from './window-state';
 
 let mainWindow: BrowserWindow | null = null;
 let gateway: GatewayClient | null = null;
@@ -36,9 +37,12 @@ let canvas: CanvasManager | null = null;
 
 /** 创建主窗口 */
 function createMainWindow(): void {
+  const bounds = loadWindowBounds('main', { width: 420, height: 640 });
+
   mainWindow = new BrowserWindow({
-    width: 420,
-    height: 640,
+    ...(bounds.x >= 0 ? { x: bounds.x, y: bounds.y } : {}),
+    width: bounds.width,
+    height: bounds.height,
     title: 'Acolyte',
     frame: false,
     transparent: false,
@@ -53,6 +57,14 @@ function createMainWindow(): void {
       nodeIntegration: false,
     },
   });
+
+  // 恢复最大化状态
+  if (bounds.maximized) {
+    mainWindow.maximize();
+  }
+
+  // 自动追踪窗口位置
+  trackWindowBounds('main', mainWindow);
 
   // 优先加载 vite dev server，失败则加载构建产物
   const isDev = !app.isPackaged;

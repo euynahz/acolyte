@@ -37,12 +37,16 @@
 
 ## 进行中 🔧
 
-### P11: system.execApprovals
-- [ ] execApprovals.get / execApprovals.set 命令
+### P11: system.execApprovals (2a95afe)
+- [x] execApprovals.get / execApprovals.set 命令
+- [x] exec-approvals 模块: 读写 ~/.openclaw/exec-approvals.json
+- [x] baseHash 乐观锁校验、redact socket token
 
-### P12: electron-builder 打包
-- [ ] 安装 electron-builder（npm install 较慢）
-- [ ] 配置 Windows NSIS 安装包
+### P12: electron-builder 打包 ✅
+- [x] 安装 electron-builder
+- [x] 配置 Windows NSIS + portable
+- [x] 构建成功: Acolyte 0.1.0.exe (portable 108.7MB) + Setup (108.9MB)
+- [x] 需要 Windows 开发者模式（symlink 权限）
 
 ## 待做 📋
 

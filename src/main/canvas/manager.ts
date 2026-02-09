@@ -6,6 +6,7 @@ import { BrowserWindow } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import { loadWindowBounds, trackWindowBounds } from '../window-state';
 
 /** Canvas 根目录 */
 const CANVAS_ROOT = path.join(
@@ -116,9 +117,12 @@ export class CanvasManager {
   // ---- 私有方法 ----
 
   private async createWindow(): Promise<void> {
+    const bounds = loadWindowBounds('canvas', { width: 600, height: 500 });
+
     this.win = new BrowserWindow({
-      width: 600,
-      height: 500,
+      ...(bounds.x >= 0 ? { x: bounds.x, y: bounds.y } : {}),
+      width: bounds.width,
+      height: bounds.height,
       title: 'Acolyte Canvas',
       show: false,
       webPreferences: {
@@ -126,6 +130,14 @@ export class CanvasManager {
         nodeIntegration: false,
       },
     });
+
+    // 恢复最大化状态
+    if (bounds.maximized) {
+      this.win.maximize();
+    }
+
+    // 自动追踪窗口位置
+    trackWindowBounds('canvas', this.win);
 
     this.win.on('close', (e) => {
       e.preventDefault();
