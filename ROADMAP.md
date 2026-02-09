@@ -11,22 +11,19 @@
 - 日志持久化
 - midscene 模型配置
 - electron-builder 打包（portable + NSIS）
+- camera.list / camera.snap / camera.clip（Electron mediaDevices）
+- location.get（IP 定位降级）
 
 ## 协议补全 — 高优先级 🔴
 
-### camera.list / camera.snap / camera.clip
-Windows 摄像头支持，用 ffmpeg 或 DirectShow 采集。
-macOS Node 默认支持，Windows 需要自己实现。
-
-### location.get
-Windows 位置服务 API（UWP LocationAPI 或 IP 定位降级）。
-
 ### browser.proxy（CDP 浏览器代理）
 让 Acolyte 独立代理浏览器给 Gateway 用，标准协议的一部分。
+需要内嵌完整的浏览器控制服务，工作量大。
 
 ### system.run 增强 — PTY 支持
 当前用 spawn+shell，缺少 PTY 支持（交互式命令）。
-OpenClaw 官方 Node 用 node-pty，Acolyte 也应该支持。
+注：OpenClaw 官方 Node 也只用 spawn，PTY 非协议必需。
+node-pty 已安装，待集成。
 
 ## 产品体验 — 中优先级 🟡
 
