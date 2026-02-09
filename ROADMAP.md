@@ -16,10 +16,6 @@
 
 ## 协议补全 — 高优先级 🔴
 
-### browser.proxy（CDP 浏览器代理）
-让 Acolyte 独立代理浏览器给 Gateway 用，标准协议的一部分。
-需要内嵌完整的浏览器控制服务，工作量大。
-
 ### system.run 增强 — PTY 支持
 当前用 spawn+shell，缺少 PTY 支持（交互式命令）。
 注：OpenClaw 官方 Node 也只用 spawn，PTY 非协议必需。

@@ -18,6 +18,7 @@ import { TrayManager } from './tray';
 import { CanvasManager } from './canvas';
 import { CameraManager } from './camera';
 import { getLocation } from './location';
+import { runCommand } from './run';
 import { loadOpenClawConfig, resolveMidsceneConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
 import {
@@ -201,7 +202,6 @@ function initGateway(url: string, token?: string): void {
   // 系统命令: system.run — 执行 shell 命令
   gateway.registerCommand('system.run', async (params) => {
     const command = params.command as string[] | undefined;
-    const rawCommand = params.rawCommand as string | undefined;
     const cwd = params.cwd as string | undefined;
     const env = params.env as Record<string, string> | undefined;
     const timeoutMs = params.timeoutMs as number | undefined;
@@ -210,51 +210,7 @@ function initGateway(url: string, token?: string): void {
       throw new Error('缺少 command 参数');
     }
 
-    return new Promise<Record<string, unknown>>((resolve) => {
-      const [cmd, ...args] = command;
-      const proc = spawn(cmd, args, {
-        cwd: cwd || undefined,
-        env: env ? { ...process.env, ...env } : process.env,
-        shell: true,
-        windowsHide: true,
-      });
-
-      let stdout = '';
-      let stderr = '';
-      let killed = false;
-
-      // 超时处理
-      const timeout = timeoutMs ?? 30000;
-      const timer = setTimeout(() => {
-        killed = true;
-        proc.kill('SIGTERM');
-      }, timeout);
-
-      proc.stdout?.on('data', (d) => { stdout += d.toString(); });
-      proc.stderr?.on('data', (d) => { stderr += d.toString(); });
-
-      proc.on('close', (exitCode) => {
-        clearTimeout(timer);
-        resolve({
-          stdout: stdout.trimEnd(),
-          stderr: stderr.trimEnd(),
-          success: exitCode === 0 && !killed,
-          exitCode: exitCode ?? -1,
-          error: killed ? `超时 (${timeout}ms)` : '',
-        });
-      });
-
-      proc.on('error', (err) => {
-        clearTimeout(timer);
-        resolve({
-          stdout: '',
-          stderr: '',
-          success: false,
-          exitCode: -1,
-          error: err.message,
-        });
-      });
-    });
+    return await runCommand({ command, cwd, env, timeoutMs });
   });
 
   // 系统命令: system.which — 检查命令是否存在
