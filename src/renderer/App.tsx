@@ -5,6 +5,7 @@ import { ConnectionPanel } from './components/ConnectionPanel';
 import { StatusPanel } from './components/StatusPanel';
 import { CommandLogPanel } from './components/CommandLogPanel';
 import { CommandsPanel } from './components/CommandsPanel';
+import { SettingsPanel } from './components/SettingsPanel';
 import './styles.css';
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -25,6 +26,7 @@ const App: React.FC = () => {
   const [gatewayUrl, setGatewayUrl] = useState('ws://127.0.0.1:18789');
   const [token, setToken] = useState('');
   const [logs, setLogs] = useState<CommandLogEntry[]>([]);
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     // 获取初始连接状态
@@ -49,21 +51,27 @@ const App: React.FC = () => {
 
   return (
     <div className="app">
-      <TitleBar status={status} />
+      <TitleBar status={status} onSettingsClick={() => setShowSettings(!showSettings)} />
       <main className="main">
-        <StatusPanel
-          status={status}
-          commandCount={REGISTERED_COMMANDS}
-        />
-        <ConnectionPanel
-          status={status}
-          gatewayUrl={gatewayUrl}
-          token={token}
-          onUrlChange={setGatewayUrl}
-          onTokenChange={setToken}
-        />
-        <CommandLogPanel logs={logs} />
-        <CommandsPanel />
+        {showSettings ? (
+          <SettingsPanel onClose={() => setShowSettings(false)} />
+        ) : (
+          <>
+            <StatusPanel
+              status={status}
+              commandCount={REGISTERED_COMMANDS}
+            />
+            <ConnectionPanel
+              status={status}
+              gatewayUrl={gatewayUrl}
+              token={token}
+              onUrlChange={setGatewayUrl}
+              onTokenChange={setToken}
+            />
+            <CommandLogPanel logs={logs} />
+            <CommandsPanel />
+          </>
+        )}
       </main>
     </div>
   );
