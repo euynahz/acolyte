@@ -1,1 +1,6 @@
-chore: update TASK.md + extend config with browser type
+feat: electron-builder config + app icon
+
+- Icon generation script (gen-icon.ps1)
+- ICO + PNG app icons (256x256 indigo)
+- electron-builder portable + NSIS config
+- npmRebuild disabled (midscene-pc excluded)

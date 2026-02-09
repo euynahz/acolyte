@@ -18,6 +18,15 @@ import { TrayManager } from './tray';
 import { CanvasManager } from './canvas';
 import { loadOpenClawConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
+import {
+  ensureExecApprovals,
+  readExecApprovalsSnapshot,
+  redactExecApprovals,
+  normalizeExecApprovals,
+  saveExecApprovals,
+  requireBaseHash,
+  resolveExecApprovalsPath,
+} from './exec-approvals';
 
 let mainWindow: BrowserWindow | null = null;
 let gateway: GatewayClient | null = null;
@@ -314,6 +323,49 @@ function initGateway(url: string, token?: string): void {
     notification.show();
 
     return { ok: true };
+  });
+
+  // 系统命令: system.execApprovals.get — 读取 exec-approvals 配置
+  gateway.registerCommand('system.execApprovals.get', async () => {
+    ensureExecApprovals();
+    const snapshot = readExecApprovalsSnapshot();
+    return {
+      path: snapshot.path,
+      exists: snapshot.exists,
+      hash: snapshot.hash,
+      file: redactExecApprovals(snapshot.file),
+    };
+  });
+
+  // 系统命令: system.execApprovals.set — 写入 exec-approvals 配置
+  gateway.registerCommand('system.execApprovals.set', async (params) => {
+    if (!params.file || typeof params.file !== 'object') {
+      throw new Error('exec approvals file required');
+    }
+    ensureExecApprovals();
+    const snapshot = readExecApprovalsSnapshot();
+    requireBaseHash(params, snapshot);
+
+    const normalized = normalizeExecApprovals(params.file);
+    const currentSocketPath = snapshot.file.socket?.path?.trim();
+    const currentToken = snapshot.file.socket?.token?.trim();
+    const socketPath = normalized.socket?.path?.trim()
+      ?? currentSocketPath ?? resolveExecApprovalsPath();
+    const token = normalized.socket?.token?.trim()
+      ?? currentToken ?? '';
+
+    saveExecApprovals({
+      ...normalized,
+      socket: { path: socketPath, token },
+    });
+
+    const nextSnapshot = readExecApprovalsSnapshot();
+    return {
+      path: nextSnapshot.path,
+      exists: nextSnapshot.exists,
+      hash: nextSnapshot.hash,
+      file: redactExecApprovals(nextSnapshot.file),
+    };
   });
 
   // 状态变化通知 UI 和托盘
