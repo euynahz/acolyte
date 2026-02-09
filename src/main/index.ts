@@ -19,6 +19,7 @@ import { CanvasManager } from './canvas';
 import { CameraManager } from './camera';
 import { getLocation } from './location';
 import { runCommand } from './run';
+import { getAutoLaunchState, setAutoLaunch } from './auto-launch';
 import { loadOpenClawConfig, resolveMidsceneConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
 import {
@@ -413,6 +414,12 @@ function setupIPC(): void {
 
   ipcMain.handle(IPC_CHANNELS.GATEWAY_STATUS, async () => {
     return gateway?.getStatus() ?? 'disconnected';
+  });
+
+  ipcMain.handle('autoLaunch:get', () => getAutoLaunchState());
+  ipcMain.handle('autoLaunch:set', (_e, enabled: boolean) => {
+    setAutoLaunch(enabled);
+    return getAutoLaunchState();
   });
 }
 

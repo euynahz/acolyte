@@ -52,6 +52,8 @@ export class GatewayClient extends EventEmitter {
   private lastTick = 0;
   private tickTimer: NodeJS.Timeout | null = null;
   private connectTimer: NodeJS.Timeout | null = null;
+  private reconnectTimer: NodeJS.Timeout | null = null;
+  private networkCheckTimer: NodeJS.Timeout | null = null;
 
   constructor(config: GatewayConfig) {
     super();
@@ -93,6 +95,8 @@ export class GatewayClient extends EventEmitter {
     this.closed = true;
     if (this.tickTimer) { clearInterval(this.tickTimer); this.tickTimer = null; }
     if (this.connectTimer) { clearTimeout(this.connectTimer); this.connectTimer = null; }
+    if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+    this.stopNetworkWatch();
     this.ws?.close();
     this.ws = null;
     this.flushPending(new Error('stopped'));
@@ -353,7 +357,11 @@ export class GatewayClient extends EventEmitter {
     const delay = this.backoffMs;
     this.backoffMs = Math.min(this.backoffMs * 2, 30000);
     console.log(`[Gateway] ${delay}ms 后重连...`);
-    setTimeout(() => this.start(), delay);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.start();
+    }, delay);
+    this.startNetworkWatch();
   }
 
   /** tick 心跳监控（超时自动断开） */
@@ -373,5 +381,35 @@ export class GatewayClient extends EventEmitter {
   private flushPending(err: Error): void {
     for (const [, p] of this.pending) p.reject(err);
     this.pending.clear();
+  }
+
+  /** 网络恢复检测：定期 DNS 探测，恢复后立即重连 */
+  private startNetworkWatch(): void {
+    this.stopNetworkWatch();
+    const dns = require('dns') as typeof import('dns');
+    this.networkCheckTimer = setInterval(() => {
+      if (this.closed || this.status === 'connected') {
+        this.stopNetworkWatch();
+        return;
+      }
+      dns.resolve('dns.google', (err: Error | null) => {
+        if (err) return; // 网络仍不可用
+        console.log('[Gateway] 网络恢复，立即重连');
+        this.stopNetworkWatch();
+        if (this.reconnectTimer) {
+          clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = null;
+        }
+        this.backoffMs = 1000;
+        this.start();
+      });
+    }, 3000);
+  }
+
+  private stopNetworkWatch(): void {
+    if (this.networkCheckTimer) {
+      clearInterval(this.networkCheckTimer);
+      this.networkCheckTimer = null;
+    }
   }
 }
