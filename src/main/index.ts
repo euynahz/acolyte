@@ -388,6 +388,11 @@ function initGateway(url: string, token?: string): void {
   gateway.on('command-executed', (entry: any) => {
     mainWindow?.webContents.send(IPC_CHANNELS.COMMAND_LOG, entry);
     logger.logCommand(entry);
+    tray?.addCommandLog({
+      command: entry.command,
+      ok: entry.ok,
+      ts: entry.ts,
+    });
   });
 
   // 发起连接
