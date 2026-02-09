@@ -19,6 +19,7 @@ import { CanvasManager } from './canvas';
 import { CameraManager } from './camera';
 import { getLocation } from './location';
 import { runCommand } from './run';
+import { takeScreenshot, recordScreen, listDisplays, hasFfmpeg } from './screen';
 import { getAutoLaunchState, setAutoLaunch } from './auto-launch';
 import { loadOpenClawConfig, resolveMidsceneConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
@@ -242,45 +243,17 @@ function initGateway(url: string, token?: string): void {
   // 系统命令: screen.record — 屏幕截图
   gateway.registerCommand('screen.record', async (params) => {
     const screenIndex = (params.screenIndex as number) ?? 0;
-    const fs = await import('fs');
-    const os = await import('os');
-    const crypto = await import('crypto');
-    const tmpFile = path.join(
-      os.tmpdir(),
-      `acolyte-screen-${crypto.randomUUID()}.png`,
-    );
+    const durationMs = params.durationMs as number | undefined;
+    const fps = params.fps as number | undefined;
 
-    // 用独立 PS1 脚本截屏
-    const scriptPath = path.join(__dirname, '../../scripts/screenshot.ps1');
+    // 有 durationMs 且有 ffmpeg → 录屏，否则截图
+    if (durationMs && durationMs > 0 && hasFfmpeg()) {
+      const result = await recordScreen({ screenIndex, durationMs, fps });
+      return { ...result, hasAudio: false };
+    }
 
-    return new Promise<Record<string, unknown>>((resolve, reject) => {
-      const proc = spawn('powershell', [
-        '-NoProfile', '-ExecutionPolicy', 'Bypass',
-        '-File', scriptPath,
-        '-OutPath', tmpFile,
-        '-ScreenIndex', String(screenIndex),
-      ], { windowsHide: true });
-
-      let stderr = '';
-      proc.stderr?.on('data', (d) => { stderr += d.toString(); });
-
-      proc.on('close', (code) => {
-        if (code !== 0 || !fs.existsSync(tmpFile)) {
-          reject(new Error(`截屏失败: ${stderr || 'exit ' + code}`));
-          return;
-        }
-        const buf = fs.readFileSync(tmpFile);
-        fs.unlinkSync(tmpFile);
-        resolve({
-          base64: buf.toString('base64'),
-          format: 'png',
-          durationMs: 0,
-          hasAudio: false,
-        });
-      });
-
-      proc.on('error', (err) => reject(err));
-    });
+    const result = await takeScreenshot(screenIndex);
+    return { ...result, durationMs: 0, hasAudio: false };
   });
 
   // 系统命令: system.notify — Windows 桌面通知
