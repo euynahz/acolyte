@@ -63,6 +63,7 @@ function createMainWindow(): void {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: false,
     },
   });
 
@@ -114,14 +115,12 @@ function createMainWindow(): void {
     mainWindow?.show();
   });
 
-  // 页面加载完成后，多次推送当前 Gateway 状态以覆盖 React 挂载时序
-  // did-finish-load 时 React 尚未挂载，需等待 useEffect 注册 listener
+  // 页面加载完成后，推送当前 Gateway 状态
   mainWindow.webContents.on('did-finish-load', () => {
     const pushStatus = () => {
       const currentStatus = gateway?.getStatus() ?? 'disconnected';
       mainWindow?.webContents.send(IPC_CHANNELS.GATEWAY_STATUS_CHANGED, currentStatus);
     };
-    // 多次推送：500ms, 1500ms, 3000ms，确保 React 挂载后能收到
     setTimeout(pushStatus, 500);
     setTimeout(pushStatus, 1500);
     setTimeout(pushStatus, 3000);
