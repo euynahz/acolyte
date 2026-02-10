@@ -2,6 +2,7 @@
  * Acolyte - Electron 主进程入口
  * OpenClaw Windows Desktop Client
  */
+
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] uncaughtException:', err);
 });
@@ -93,6 +94,15 @@ function createMainWindow(): void {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
+  });
+
+  // 页面加载完成后，延迟推送当前 Gateway 状态
+  // did-finish-load 时 React 尚未挂载，需等待 useEffect 注册 listener
+  mainWindow.webContents.on('did-finish-load', () => {
+    setTimeout(() => {
+      const currentStatus = gateway?.getStatus() ?? 'disconnected';
+      mainWindow?.webContents.send(IPC_CHANNELS.GATEWAY_STATUS_CHANGED, currentStatus);
+    }, 500);
   });
 }
 

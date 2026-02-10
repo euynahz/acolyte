@@ -12,7 +12,7 @@ const statusDots: Record<string, string> = {
   error: '🔴',
 };
 
-const win = (window as any).acolyte?.window;
+const getWin = () => (window as any).acolyte?.window;
 
 export const TitleBar: React.FC<TitleBarProps> = ({ status, onSettingsClick }) => (
   <div className="titlebar">
@@ -36,7 +36,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ status, onSettingsClick }) =
       </button>
       <button
         className="tb-btn"
-        onClick={() => win?.minimize()}
+        onClick={() => getWin()?.minimize()}
         title="最小化"
       >
         <svg width="10" height="1" viewBox="0 0 10 1">
@@ -45,7 +45,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ status, onSettingsClick }) =
       </button>
       <button
         className="tb-btn"
-        onClick={() => win?.maximize()}
+        onClick={() => getWin()?.maximize()}
         title="最大化"
       >
         <svg width="10" height="10" viewBox="0 0 10 10">
@@ -56,7 +56,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ status, onSettingsClick }) =
       </button>
       <button
         className="tb-btn tb-close"
-        onClick={() => win?.close()}
+        onClick={() => getWin()?.close()}
         title="关闭"
       >
         <svg width="10" height="10" viewBox="0 0 10 10">

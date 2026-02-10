@@ -16,9 +16,9 @@
 2. 启动 Acolyte
 
 **预期:**
-- [ ] `~/.openclaw/identity/device.json` 自动创建
-- [ ] 文件包含 `version: 1`、`deviceId`、`publicKeyPem`、`privateKeyPem`
-- [ ] `deviceId` 是 64 位十六进制字符串（SHA256 指纹）
+- [x] `~/.openclaw/identity/device.json` 自动创建
+- [x] 文件包含 `version: 1`、`deviceId`、`publicKeyPem`、`privateKeyPem`
+- [x] `deviceId` 是 64 位十六进制字符串（SHA256 指纹）
 
 ---
 
@@ -31,8 +31,8 @@
 2. 关闭并重启 Acolyte
 
 **预期:**
-- [ ] `deviceId` 与之前一致
-- [ ] 文件未被覆盖（修改时间不变）
+- [x] `deviceId` 与之前一致
+- [x] 文件未被覆盖（修改时间不变）
 
 ---
 
@@ -45,7 +45,7 @@
 2. 启动 Acolyte
 
 **预期:**
-- [ ] 托盘图标状态变为"已连接"（绿色）
+- [x] 托盘图标状态变为"已连接"（绿色）
 - [ ] 主窗口状态面板显示 `connected`
 - [ ] Gateway 日志中出现 Acolyte 的 node 注册记录
 

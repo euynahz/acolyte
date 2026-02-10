@@ -7,6 +7,11 @@ import path from 'path';
 
 const root = path.resolve(__dirname, '..');
 
+// 0. Windows 控制台中文编码修复
+if (process.platform === 'win32') {
+  try { execSync('chcp 65001', { stdio: 'ignore' }); } catch {}
+}
+
 // 1. 编译主进程和 preload
 console.log('[dev] 编译主进程...');
 execSync('npx tsc -p tsconfig.main.json', {

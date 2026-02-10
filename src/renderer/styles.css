@@ -36,7 +36,7 @@ body {
 }
 
 /* ===== 滚动条 ===== */
-::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   background: var(--border);
@@ -45,9 +45,10 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
 .app {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* ===== 自定义标题栏 ===== */
@@ -107,6 +108,8 @@ body {
   transition: background 0.15s;
   padding: 0;
   margin: 0;
+  margin-top: 0;
+  -webkit-app-region: no-drag;
 }
 
 .tb-btn:hover {
