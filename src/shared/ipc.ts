@@ -28,6 +28,10 @@ export const IPC_CHANNELS = {
   ACOLYTE_CONFIG_GET: 'acolyte:config:get',
   ACOLYTE_CONFIG_SET: 'acolyte:config:set',
 
+  // Midscene 视觉模型配置
+  MIDSCENE_CONFIG_GET: 'midscene:config:get',
+  MIDSCENE_CONFIG_SET: 'midscene:config:set',
+
   // 窗口
   WINDOW_SET_ALWAYS_ON_TOP: 'window:setAlwaysOnTop',
   WINDOW_GET_ALWAYS_ON_TOP: 'window:getAlwaysOnTop',

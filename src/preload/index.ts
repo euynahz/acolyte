@@ -51,6 +51,12 @@ contextBridge.exposeInMainWorld('acolyte', {
       ipcRenderer.invoke(IPC_CHANNELS.MIDSCENE_STATUS),
   },
 
+  // Midscene 视觉模型配置
+  midsceneConfig: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.MIDSCENE_CONFIG_GET),
+    set: (config: any) => ipcRenderer.invoke(IPC_CHANNELS.MIDSCENE_CONFIG_SET, config),
+  },
+
   // 自启动
   autoLaunch: {
     get: () => ipcRenderer.invoke('autoLaunch:get'),

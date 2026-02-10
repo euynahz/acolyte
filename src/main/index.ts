@@ -22,7 +22,7 @@ import { getLocation } from './location';
 import { runCommand } from './run';
 import { takeScreenshot, recordScreen, listDisplays, hasFfmpeg } from './screen';
 import { getAutoLaunchState, setAutoLaunch } from './auto-launch';
-import { loadOpenClawConfig, loadAcolyteConfig, saveAcolyteConfig, resolveMidsceneConfig } from './config';
+import { loadOpenClawConfig, loadAcolyteConfig, saveAcolyteConfig, MidsceneConfig, resolveMidsceneConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
 import {
   ensureExecApprovals,
@@ -448,6 +448,25 @@ function setupIPC(): void {
   ipcMain.handle(IPC_CHANNELS.ACOLYTE_CONFIG_SET, (_e, config: any) => {
     saveAcolyteConfig(config);
     return config;
+  });
+
+  // Midscene 视觉模型配置读写
+  ipcMain.handle(IPC_CHANNELS.MIDSCENE_CONFIG_GET, () => {
+    const acolyteCfg = loadAcolyteConfig();
+    return acolyteCfg?.midscene ?? {};
+  });
+
+  ipcMain.handle(IPC_CHANNELS.MIDSCENE_CONFIG_SET, (_e, config: MidsceneConfig) => {
+    const currentCfg = loadAcolyteConfig() ?? {};
+    const newCfg = { ...currentCfg, midscene: { ...currentCfg.midscene, ...config } };
+    saveAcolyteConfig(newCfg);
+
+    // 重新初始化 midscene 以应用新配置
+    const ocCfg = loadOpenClawConfig();
+    midscene = new MidsceneBridge(resolveMidsceneConfig(ocCfg));
+    midscene.preInit();
+
+    return newCfg.midscene;
   });
 
   // 窗口置顶
