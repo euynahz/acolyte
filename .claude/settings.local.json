@@ -3,7 +3,10 @@
     "allow": [
       "Bash(npm run build:*)",
       "Bash(findstr:*)",
-      "Bash(dir:*)"
+      "Bash(dir:*)",
+      "Bash(npm run build:main:*)",
+      "Bash(npm run build:preload:*)",
+      "Bash(node -e:*)"
     ]
   }
 }
