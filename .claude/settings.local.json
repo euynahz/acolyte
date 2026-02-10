@@ -6,7 +6,11 @@
       "Bash(dir:*)",
       "Bash(npm run build:main:*)",
       "Bash(npm run build:preload:*)",
-      "Bash(node -e:*)"
+      "Bash(node -e:*)",
+      "Bash(timeout /t 5 /nobreak)",
+      "Bash(curl:*)",
+      "Bash(taskkill:*)",
+      "WebSearch"
     ]
   }
 }

@@ -74,17 +74,35 @@ function createMainWindow(): void {
   // 自动追踪窗口位置
   trackWindowBounds('main', mainWindow);
 
-  // 优先加载 vite dev server，失败则加载构建产物
-  const isDev = !app.isPackaged;
+  // 加载渲染页面
   const rendererHtml = path.join(__dirname, '../renderer/index.html');
-  if (isDev) {
-    mainWindow.loadURL('http://localhost:5173').catch(() => {
-      // Vite dev server 未启动，回退到构建产物
-      mainWindow?.loadFile(rendererHtml);
-    });
-  } else {
-    mainWindow.loadFile(rendererHtml);
-  }
+  const isDev = !app.isPackaged;
+
+  const loadRenderer = async () => {
+    if (isDev) {
+      // Dev 模式：先探测 Vite dev server 是否在跑
+      try {
+        const http = require('http');
+        await new Promise<void>((resolve, reject) => {
+          const req = http.get('http://localhost:5173', { timeout: 1000 }, (res: any) => {
+            res.resume();
+            resolve();
+          });
+          req.on('error', reject);
+          req.on('timeout', () => { req.destroy(); reject(new Error('timeout')); });
+        });
+        await mainWindow!.loadURL('http://localhost:5173');
+        return;
+      } catch {
+        // Vite 没跑，回退到构建产物
+      }
+    }
+    await mainWindow!.loadFile(rendererHtml);
+  };
+
+  loadRenderer().catch((err) => {
+    console.error('[Acolyte] 加载渲染页面失败:', err);
+  });
 
   mainWindow.on('close', (e) => {
     // 点关闭时隐藏到托盘，不退出
