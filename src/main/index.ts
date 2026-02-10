@@ -22,7 +22,7 @@ import { getLocation } from './location';
 import { runCommand } from './run';
 import { takeScreenshot, recordScreen, listDisplays, hasFfmpeg } from './screen';
 import { getAutoLaunchState, setAutoLaunch } from './auto-launch';
-import { loadOpenClawConfig, resolveMidsceneConfig } from './config';
+import { loadOpenClawConfig, loadAcolyteConfig, saveAcolyteConfig, resolveMidsceneConfig } from './config';
 import { IPC_CHANNELS } from '../shared/ipc';
 import {
   ensureExecApprovals,
@@ -429,6 +429,26 @@ function setupIPC(): void {
   ipcMain.handle('autoLaunch:set', (_e, enabled: boolean) => {
     setAutoLaunch(enabled);
     return getAutoLaunchState();
+  });
+
+  // Acolyte 配置读写
+  ipcMain.handle(IPC_CHANNELS.ACOLYTE_CONFIG_GET, () => {
+    return loadAcolyteConfig() ?? {};
+  });
+
+  ipcMain.handle(IPC_CHANNELS.ACOLYTE_CONFIG_SET, (_e, config: any) => {
+    saveAcolyteConfig(config);
+    return config;
+  });
+
+  // 窗口置顶
+  ipcMain.handle(IPC_CHANNELS.WINDOW_GET_ALWAYS_ON_TOP, () => {
+    return mainWindow?.isAlwaysOnTop() ?? false;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.WINDOW_SET_ALWAYS_ON_TOP, (_e, flag: boolean) => {
+    mainWindow?.setAlwaysOnTop(flag);
+    return flag;
   });
 }
 

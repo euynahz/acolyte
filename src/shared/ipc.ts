@@ -23,4 +23,12 @@ export const IPC_CHANNELS = {
 
   // 命令日志（主进程 → 渲染进程）
   COMMAND_LOG: 'command:log',
+
+  // Acolyte 配置
+  ACOLYTE_CONFIG_GET: 'acolyte:config:get',
+  ACOLYTE_CONFIG_SET: 'acolyte:config:set',
+
+  // 窗口
+  WINDOW_SET_ALWAYS_ON_TOP: 'window:setAlwaysOnTop',
+  WINDOW_GET_ALWAYS_ON_TOP: 'window:getAlwaysOnTop',
 } as const;

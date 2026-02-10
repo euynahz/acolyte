@@ -73,6 +73,13 @@ export function loadAcolyteConfig(): AcolyteConfig | null {
   }
 }
 
+/** 保存 Acolyte 独立配置 */
+export function saveAcolyteConfig(config: AcolyteConfig): void {
+  const dir = path.dirname(ACOLYTE_CONFIG_PATH);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(ACOLYTE_CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8');
+}
+
 /**
  * 获取合并后的 midscene 配置
  * 优先级: Acolyte 配置 > OpenClaw 配置 > 环境变量
