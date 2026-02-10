@@ -41,35 +41,53 @@
 - baseHash 乐观锁校验、redact socket token
 
 ### P12: electron-builder 打包
-- 安装 electron-builder
-- 配置 Windows NSIS + portable
-- 构建成功: Acolyte 0.1.0.exe (portable 108.7MB) + Setup (108.9MB)
-- 需要 Windows 开发者模式（symlink 权限）
+- portable + NSIS 安装包
 
 ### P13: 窗口位置持久化 (31d9edc)
-- window-state 模块: 保存/恢复窗口 bounds
-- 主窗口 + Canvas 窗口位置/大小/最大化状态持久化
-- 显示器可见性检查（防止窗口跑到屏幕外）
+- 主窗口 + Canvas 窗口 bounds 持久化
 
 ### P14: 日志持久化 (ea68e00)
-- Logger 模块: 按日期写入 ~/.openclaw/acolyte/logs/
-- 命令执行日志 + 连接状态变化 + 启动/关闭
-- 自动轮转（保留最近7天）
+- 按日期写入 ~/.openclaw/acolyte/logs/，自动轮转7天
 
 ### P15: midscene 模型配置 (094ca33)
-- MidsceneConfig 类型扩展（apiKey/baseUrl/modelName/useQwen3VL）
-- Acolyte 独立配置文件 ~/.openclaw/acolyte/config.json
-- 配置优先级: Acolyte > OpenClaw > 环境变量
-- 默认使用阿里云 dashscope qwen3-vl-plus
+- Acolyte 独立配置文件，配置优先级链
+
+### P16: camera.list/snap/clip (89d3fc8)
+- Electron mediaDevices 隐藏窗口采集
+
+### P17: location.get (89d3fc8)
+- IP 定位降级（ipapi.co）
+
+### P18: system.run 重构 (72dcffc)
+- 200KB OUTPUT_CAP 截断，对齐官方协议
+
+### P19: 开机自启动 (6608720)
+- app.setLoginItemSettings + IPC 接口
+
+### P20: 断线重连优化 (6608720)
+- 网络恢复 DNS 探测，立即重连+重置退避
+
+### P21: 托盘增强 (dd27a61)
+- 最近命令记录 + 自启动开关 + 版本号
+
+### P22: screen.record 增强 (c114a04)
+- 多显示器列表 + ffmpeg 录屏（降级截图）
+
+### P23: 设置界面 (0039395)
+- TitleBar 齿轮按钮 + Settings 面板 + toggle 组件
 
 ## 待做 📋
 
-- midscene-pc 实际测试（需配置视觉模型 API key）
-- 打包体积优化（当前 ~109MB）
-- 自动更新机制
+- midscene-pc 实际测试（需 API key）
+- 打包体积优化（~109MB）
+- 自动更新机制（electron-updater）
+- exec 安全沙箱（本地 allowlist 校验）
+- 代码签名
+- PTY 支持（node-pty 已安装）
 
 ## 关键决策
 - Windows 平台默认不含 CANVAS_COMMANDS，需 allowCommands
 - PowerShell 截屏比 desktopCapturer 更可靠
-- electron-builder 需要 Windows 开发者模式（symlink 权限）
+- electron-builder 需要 Windows 开发者模式
 - midscene-pc 默认用阿里云 Qwen3 VL 模型
+- browser.proxy 已移除（不需要）
