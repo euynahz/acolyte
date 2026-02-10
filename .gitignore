@@ -4,3 +4,5 @@ release/
 logs/
 *.log
 .env
+midscene_run/
+test-*.js

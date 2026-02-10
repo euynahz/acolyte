@@ -132,29 +132,38 @@ function initGateway(url: string, token?: string): void {
   if (gateway) gateway.stop();
   gateway = new GatewayClient({ url, token });
 
-  // 注册桌面自动化命令（懒初始化 midscene）
-  const ensureMidscene = async () => {
-    if (!midscene) throw new Error('Midscene 未创建');
-    if (midscene.getStatus() === 'idle') {
-      await midscene.initialize();
-    }
-    if (midscene.getStatus() !== 'ready') {
-      throw new Error(`Midscene 状态异常: ${midscene.getStatus()}`);
-    }
-  };
-
   gateway.registerCommand('desktop.action', async (params) => {
     const instruction = params.instruction as string;
     if (!instruction) throw new Error('缺少 instruction 参数');
-    await ensureMidscene();
-    return { result: await midscene!.action(instruction) };
+    if (!midscene) throw new Error('Midscene 未创建');
+    // 异步模式：立即返回 taskId，不等 ensureMidscene
+    const taskId = midscene.submitTask('action', instruction);
+    return { taskId, status: 'pending', message: '任务已提交，用 desktop.result 轮询结果' };
   });
 
   gateway.registerCommand('desktop.query', async (params) => {
     const question = params.question as string;
     if (!question) throw new Error('缺少 question 参数');
-    await ensureMidscene();
-    return { result: await midscene!.query(question) };
+    if (!midscene) throw new Error('Midscene 未创建');
+    // 异步模式：立即返回 taskId，不等 ensureMidscene
+    const taskId = midscene.submitTask('query', question);
+    return { taskId, status: 'pending', message: '任务已提交，用 desktop.result 轮询结果' };
+  });
+
+  gateway.registerCommand('desktop.result', async (params) => {
+    const taskId = params.taskId as string;
+    if (!taskId) throw new Error('缺少 taskId 参数');
+    if (!midscene) throw new Error('Midscene 未创建');
+    const task = midscene.getTask(taskId);
+    if (!task) return { error: '任务不存在或已过期' };
+    return {
+      taskId: task.id,
+      type: task.type,
+      status: task.status,
+      result: task.result ?? null,
+      error: task.error ?? null,
+      elapsed: task.finishedAt ? task.finishedAt - task.createdAt : Date.now() - task.createdAt,
+    };
   });
 
   // 注册 Canvas 命令
@@ -461,8 +470,10 @@ app.whenReady().then(() => {
   // 先读取配置
   const cfg = loadOpenClawConfig();
 
-  // 初始化 midscene（传入配置，懒加载时才真正启动）
+  // 初始化 midscene（传入配置，启动时预初始化）
   midscene = new MidsceneBridge(resolveMidsceneConfig(cfg));
+  // 预初始化：后台启动，不阻塞主流程（共享 initPromise）
+  midscene.preInit();
 
   // 初始化 Canvas
   canvas = new CanvasManager();
