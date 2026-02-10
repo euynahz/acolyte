@@ -29,13 +29,17 @@ const App: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
-    // 获取初始连接状态
-    (window as any).acolyte?.gateway?.getStatus?.()
-      .then((s: ConnectionStatus) => { if (s) setStatus(s); });
+    const gw = (window as any).acolyte?.gateway;
+
+    // 拉取当前状态（多次拉取以覆盖握手时序）
+    const pullStatus = () => {
+      gw?.getStatus?.().then((s: ConnectionStatus) => { if (s) setStatus(s); });
+    };
+    pullStatus();
+    const retryTimer = setTimeout(pullStatus, 2000);
 
     // 监听连接状态变化
-    const cleanupStatus = (window as any).acolyte?.gateway
-      ?.onStatusChanged?.((s: ConnectionStatus) => setStatus(s));
+    const cleanupStatus = gw?.onStatusChanged?.((s: ConnectionStatus) => setStatus(s));
 
     // 监听命令日志
     const cleanupLog = (window as any).acolyte?.commands
@@ -44,6 +48,7 @@ const App: React.FC = () => {
       });
 
     return () => {
+      clearTimeout(retryTimer);
       cleanupStatus?.();
       cleanupLog?.();
     };

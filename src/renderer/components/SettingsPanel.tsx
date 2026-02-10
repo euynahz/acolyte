@@ -12,8 +12,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose }) => {
     (window as any).acolyte?.autoLaunch?.get?.()
       .then((state: any) => {
         setAutoLaunch(state?.enabled ?? false);
-        setLoading(false);
-      });
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const toggleAutoLaunch = async () => {

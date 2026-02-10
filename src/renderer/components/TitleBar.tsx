@@ -12,7 +12,7 @@ const statusDots: Record<string, string> = {
   error: '🔴',
 };
 
-const getWin = () => (window as any).acolyte?.window;
+const getWin = () => (window as any).acolyte?.win;
 
 export const TitleBar: React.FC<TitleBarProps> = ({ status, onSettingsClick }) => (
   <div className="titlebar">

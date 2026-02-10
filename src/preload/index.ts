@@ -6,7 +6,8 @@ import { IPC_CHANNELS } from '../shared/ipc';
 
 contextBridge.exposeInMainWorld('acolyte', {
   // 窗口控制（无边框窗口）
-  window: {
+  // 注意: 不能用 "window" 作为属性名，contextBridge 代理下会与 globalThis.window 冲突
+  win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
